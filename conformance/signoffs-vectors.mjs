@@ -58,7 +58,7 @@ const keyOf = (label) => {
   return { label, priv, did, vm: `${did}#${did.slice('did:key:'.length)}` };
 };
 const K = {};
-for (const l of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'R', 'O', 'Sadm', 'jane', 'jane2', 'ken', 'ken2', 'sam', 'lee', 'Astaff', 'mal', 'Rx'])
+for (const l of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'R', 'O', 'Sadm', 'jane', 'jane2', 'ken', 'ken2', 'sam', 'lee', 'Astaff', 'mal', 'Rx', 'Ry'])
   K[l] = keyOf(l);
 
 // Person ids and the organisation's id: fixed 16-byte values.
@@ -652,11 +652,11 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
   h.add('C3skips', charter({ version: 3, previous: prev, admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.Rx.did }, ['A', 'B'], c1), pin(T0 - 9 * D));
   h.add('V1stranger', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, approvalLimitDays: 8 }, ['A', 'G']), pin(T0 - 9 * D));
   h.add('C2threshold1', charter({ version: 2, previous: prev, admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 1 }, ['A', 'B'], c1), pin(T0 - 9 * D));
-  push('charters: changed under the old admins and the new, with the recovery key, a fork in one second, threshold 1 of several; another organisation\'s first charter is set aside', h, {
+  push('charters: changed under the old admins and the new, with the recovery key (which waits), a fork in one second, threshold 1 of several; another organisation\'s first charter is set aside', h, {
     charters: [
       { id: 'C1R', valid: true, findings: [] },
       { id: 'C2', valid: true, findings: ['fork'] },
-      { id: 'C2recovery', valid: true, findings: ['fork'] },
+      { id: 'C2recovery', valid: false, findings: ['charter-not-in-force'] },
       { id: 'C2threshold1', valid: true, findings: ['fork', 'threshold-one'] },
       { id: 'C2oneOld', valid: false, findings: ['too-few-admins'] },
       { id: 'C2newDidNotSign', valid: false, findings: ['too-few-admins'] },
@@ -672,11 +672,13 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
   const o1 = h.add('O1', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, outwardKey: K.O.did, recovery: K.Rx.did }, ['A', 'B']), pin(T0 - 10 * D));
   h.add('restartAlone', charter({ version: 2, restartOf: idOf(o1), admins: admins(['F', 'F']), threshold: 1, gapLimitSeconds: 7200, recovery: K.Rx.did }, ['F'], o1), pin(T0 - 5 * D));
   h.add('restartOutward', charter({ version: 2, restartOf: idOf(o1), admins: admins(['F', 'F']), threshold: 1, recovery: K.Rx.did }, ['F', 'O'], o1), pin(T0 - 5 * D));
-  push('a restart of a charter that has an outward key must be signed by it', h, {
+  h.add('restartRecovery', charter({ version: 2, restartOf: idOf(o1), admins: admins(['F', 'F']), threshold: 1, recovery: K.R.did }, ['F', 'Rx'], o1), pin(T0 - 5 * D));
+  push('an outward key cannot restart a charter: it is likely to be online; the recovery key can, after the wait', h, {
     charters: [
       { id: 'O1', valid: true, findings: [] },
       { id: 'restartAlone', valid: false, findings: ['restart-unsigned'] },
-      { id: 'restartOutward', valid: true, findings: ['restarted', 'single-admin'] },
+      { id: 'restartOutward', valid: false, findings: ['unknown-signer'] },
+      { id: 'restartRecovery', valid: true, findings: ['recovery-pending', 'restarted', 'single-admin'], takesEffectOn: z(T0 + 2 * D) },
     ],
   });
 }
@@ -1020,7 +1022,7 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
   const c1 = h.add('C1', C1(), pin(T0 - 20 * D));
   h.add('suspendC', keyChange(c1, 'C', 'C', 'suspend', { compromisedFrom: z(T0 - 19 * D), reason: 'admin laptop stolen' }, T0 - 15 * D - 5, ['A', 'B']), pin(T0 - 15 * D));
   const c2 = h.add('C2removesC', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.Rx.did }, ['A', 'B'], c1), pin(T0 - 12 * D));
-  const c3 = h.add('C3readdsC', charter({ version: 3, previous: idOf(c2), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2 }, ['A', 'B', 'C'], c1), pin(T0 - 11 * D));
+  const c3 = h.add('C3readdsC', charter({ version: 3, previous: idOf(c2), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.Rx.did }, ['A', 'B', 'C'], c1), pin(T0 - 11 * D));
   h.add('enrolByC', enrol(c3, 'lee', 'lee', ['made'], T0 - 7 * D, ['lee', 'A', 'C']), pin(T0 - 7 * D));
   push('an admin removed and listed again with the same suspended key (confirmed) still does not count', h, {
     charters: [...ok('C1', 'C2removesC'), { id: 'C3readdsC', valid: true, findings: ['admin-key-suspended'] }],
@@ -1286,7 +1288,7 @@ for (const names of ['C1', 'C2']) {
   }, { org: orgOfObj(x.cx) });
   const y = build();
   push('the same, read as Y', y.h, {
-    charters: [...ok('CY'), { id: 'YrestartsX', valid: false, findings: ['unknown-previous'] }, { id: 'Yrestart', valid: true, findings: ['restarted'] }],
+    charters: [...ok('CY'), { id: 'YrestartsX', valid: false, findings: ['unknown-previous'] }, { id: 'Yrestart', valid: true, findings: ['recovery-pending', 'restarted'], takesEffectOn: z(T0 + H + 7 * D) }],
     setAside: ['CX', 'XrestartOfY'].map((id) => ({ id, why: 'other-organisation' })),
   }, { org: orgOfObj(y.cy) });
 }
@@ -1654,11 +1656,12 @@ for (const suspensionFirst of [false, true]) {
   h.signoff('made', c, 'jane', 'jane', 'made', R(1), at(T0));
   h.signoff('approved', c, 'ken', 'ken', 'approved', R(1), at(T0 + H));
   h.add('recoverySuspendsB', keyChange(c, 'B', 'B', 'suspend', { reason: 'B compromised', compromisedFrom: z(T0 - 20 * D) }, T0 + D, ['R']), pin(T0 + D));
+  h.signoff('madeLater', c, 'jane', 'jane', 'made', R(2), at(T0 + 9 * D));
   push('the recovery key alone suspends an admin: it waits seven days and never reaches back before its own date, so what B co-signed before is only marked', h, {
     charters: ok('C1R'),
     enrolments: [{ id: 'enrolJane', valid: true, findings: ['marked-suspect-by-recovery'] }, ...ok('enrolKen')],
     keyChanges: [{ id: 'recoverySuspendsB', valid: true, findings: ['recovery', 'retroactive'] }],
-    signoffs: [counts('made'), counts('approved')],
+    signoffs: [counts('made'), counts('approved'), counts('madeLater')],
     keys: [{ key: 'jane' }, { key: 'ken' }],
   });
 }
@@ -1927,25 +1930,32 @@ const cancel = (charterObj, cancels, at, signers) =>
   });
 }
 
-// 86 (F1, with a recovery key): the thief pauses the other founder and Jane; the honest founder
-// and the recovery key replace the charter at once, and the new admins lift both pauses.
+// 86 (F1, with a recovery key): the thief pauses the other founder and Jane. The recovery key
+// suspends the thief's key, and the honest founder and the recovery key replace the charter;
+// both wait seven days (recovery is for emergencies). The thief's own activity in the wait does
+// not count, because the recovery act on its key has taken effect from its own date by then.
 {
   const h = history();
   const c = h.add('C2of2R', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.R.did }, ['A', 'B']), pin(T0 - 10 * D));
   h.add('enrolJane', enrol(c, 'jane', 'jane', ['made'], T0 - 9 * D, ['jane', 'A', 'B']), pin(T0 - 9 * D));
   h.add('thiefPauseA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['B']), pin(X));
   h.add('thiefPauseJane', keyChange(c, 'jane', 'jane', 'suspend', { reason: 'x' }, X, ['B']), pin(X));
-  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['C', 'C']), threshold: 2, recovery: K.Rx.did }, ['A', 'C', 'R'], c), pin(X + H));
-  h.add('reinstA', keyChange(c2, 'A', 'A', 'reinstate', { lifts: h.labels.thiefPauseA, reason: 'not stolen' }, X + 2 * H, ['A', 'C']), pin(X + 2 * H));
-  h.add('reinstJane', keyChange(c2, 'jane', 'jane', 'reinstate', { lifts: h.labels.thiefPauseJane, reason: 'not stolen' }, X + 2 * H + 60, ['A', 'C']), pin(X + 2 * H + 60));
-  h.add('thiefPausesAgain', keyChange(c2, 'jane', 'jane', 'suspend', { reason: 'x' }, X + 3 * H, ['B']), pin(X + 3 * H));
-  h.signoff('janeMade', c2, 'jane', 'jane', 'made', R(1), at(X + 4 * H));
-  push('two of two with a recovery key: a thief pauses the other founder and Jane; that founder and the recovery key replace the charter at once, and the pauses are lifted', h, {
+  h.add('recB', keyChange(c, 'B', 'B', 'suspend', { reason: 'stolen' }, X + H, ['R']), pin(X + H));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['C', 'C']), threshold: 2, recovery: K.Rx.did }, ['A', 'C', 'R'], c), pin(X + 2 * H));
+  h.add('thiefPauseInWait', keyChange(c, 'jane', 'jane', 'suspend', { reason: 'y' }, X + D, ['B']), pin(X + D));
+  const after = X + 2 * H + W + H;
+  h.add('reinstA', keyChange(c2, 'A', 'A', 'reinstate', { lifts: h.labels.thiefPauseA, reason: 'not stolen' }, after, ['A', 'C']), pin(after));
+  h.add('reinstJane', keyChange(c2, 'jane', 'jane', 'reinstate', { lifts: h.labels.thiefPauseJane, reason: 'not stolen' }, after + 60, ['A', 'C']), pin(after + 60));
+  h.add('thiefPausesAgain', keyChange(c2, 'jane', 'jane', 'suspend', { reason: 'x' }, after + H, ['B']), pin(after + H));
+  h.signoff('janeMade', c2, 'jane', 'jane', 'made', R(1), at(after + 2 * H));
+  push('two of two with a recovery key: a thief pauses the other founder and Jane; the recovery key suspends the thief, and that founder and the recovery key replace the charter, each after seven days', h, {
     charters: ok('C2of2R', 'C2'),
     enrolments: ok('enrolJane'),
     keyChanges: [
       { id: 'thiefPauseA', valid: true, findings: ['pause'] },
       { id: 'thiefPauseJane', valid: true, findings: ['pause'] },
+      { id: 'recB', valid: true, findings: ['recovery'] },
+      { id: 'thiefPauseInWait', valid: false, findings: ['signer-suspended'] },
       ...ok('reinstA', 'reinstJane'),
       { id: 'thiefPausesAgain', valid: false, findings: ['not-allowed'] },
     ],
@@ -2161,6 +2171,238 @@ const cancel = (charterObj, cancels, at, signers) =>
   });
 }
 
+// ---- eighth review: the recovery key never acts at once, and never while the admins are around
+const W8 = 7 * D;
+
+// 97 (G1): 2-of-2 with a recovery key. A thief with founder A's key and the recovery key replaces
+// the charter: a recovery act. Founder B's ordinary checkpoint in the wait voids it.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.R.did }, ['A', 'B']), pin(T0 - 10 * D));
+  h.add('enrolJane', enrol(c, 'jane', 'jane', ['made'], T0 - 9 * D, ['jane', 'A', 'B']), pin(T0 - 9 * D));
+  const c2 = h.add('thiefC2', charter({ version: 2, previous: idOf(c), admins: admins(['D', 'mal']), threshold: 1, recovery: K.Rx.did }, ['A', 'R', 'mal'], c), pin(X));
+  h.add('enrolMal', enrol(c2, 'lee', 'lee', ['made'], X + W8 + H, ['lee', 'mal']), pin(X + W8 + H));
+  cpBy(h, 'cpB', c, 'B', X + D);
+  push("a stolen founder key and the stolen recovery key replace the charter: it waits seven days, and the other founder's ordinary checkpoint in that week voids it", h, {
+    charters: [...ok('C1'), { id: 'thiefC2', valid: false, findings: ['admins-active'] }],
+    enrolments: [...ok('enrolJane'), { id: 'enrolMal', valid: false, findings: ['unknown-charter'] }],
+    checkpoints: { list: ok('cpB'), heads: ['cpB'] },
+  });
+}
+
+// 98 (G1b): 2-of-3 with a recovery key. A + R suspend B and replace the charter: both are
+// recovery acts, and C's checkpoint in the wait voids both.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('arSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X, ['A', 'R']), pin(X));
+  h.add('arCharter', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['D', 'mal']), threshold: 1, recovery: K.Rx.did }, ['A', 'R', 'mal'], c), pin(X + H));
+  cpBy(h, 'cpC', c, 'C', X + 2 * D);
+  push('one admin and the recovery key: a suspension and a charter change both wait, and another admin\'s checkpoint voids both', h, {
+    charters: [...ok('C1'), { id: 'arCharter', valid: false, findings: ['admins-active'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'arSuspB', valid: false, findings: ['admins-active'] }],
+    checkpoints: { list: ok('cpC'), heads: ['cpC'] },
+  });
+}
+
+// 99 (G2): two recovery acts; the admins cancel one, and that cancel is itself activity that
+// voids the other. A cancel of a cancel cancels nothing.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('recA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  h.add('recB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X + 60, ['R']), pin(X + 60));
+  h.add('cancelB', cancel(c, h.labels.recB, X + D, ['A', 'B']), pin(X + D));
+  h.add('cancelOfCancel', cancel(c, h.labels.cancelB, X + 2 * D, ['B', 'C']), pin(X + 2 * D));
+  cpBy(h, 'cpA', c, 'A', X + W8 + H);
+  push('two recovery acts: a cancel of one is admin activity that voids the other; a cancel of a cancel names no recovery act', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [
+      { id: 'recA', valid: false, findings: ['admins-active'] },
+      { id: 'recB', valid: false, findings: ['cancelled'] },
+      ...ok('cancelB'),
+      { id: 'cancelOfCancel', valid: false, findings: ['unknown-recovery-act'] },
+    ],
+    checkpoints: { list: ok('cpA'), heads: ['cpA'] },
+  });
+}
+
+// 100 (G3): a recovery act signed with one admin, against another; those two replace the
+// recovery key, and the third admin is quiet. The dropped key's act is void.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('arSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X, ['A', 'R']), pin(X));
+  h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.Rx.did }, ['A', 'B'], c), pin(X + H));
+  h.signoff('janeLater', c, 'jane', 'jane', 'made', R(1), at(X + W8 + H));
+  push('a recovery act is void once the charter in force no longer has the recovery key that signed it', h, {
+    charters: ok('C1', 'C2'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'arSuspB', valid: false, findings: ['recovery-dropped'] }],
+    signoffs: [counts('janeLater')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
+// 101 (G4): a recovery act lifted within its wait is voided and takes nothing back.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('recJane', keyChange(c, 'jane', 'jane', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  h.signoff('janeInWindow', c, 'jane', 'jane', 'made', R(1), at(X + H));
+  h.add('reinstJane', keyChange(c, 'jane', 'jane', 'reinstate', { lifts: h.labels.recJane, reason: 'ok' }, X + D, ['A', 'B']), pin(X + D));
+  h.signoff('janeAfterLift', c, 'jane', 'jane', 'made', R(2), at(X + 2 * D));
+  h.signoff('janeAfterWait', c, 'jane', 'jane', 'made', R(3), at(X + W8 + H));
+  push('a recovery act lifted within its wait is void: it takes nothing back, not even from before the lift', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'recJane', valid: false, findings: ['cancelled'] }, ...ok('reinstJane')],
+    signoffs: [counts('janeInWindow'), counts('janeAfterLift'), counts('janeAfterWait')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
+// 102 (G5): a stolen recovery key quietly suspends all three admins and later restarts; the
+// admins never look, but their ordinary work voids every act.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('recA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X + 1, ['R']), pin(X + 1));
+  h.add('recB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X + 2, ['R']), pin(X + 2));
+  h.add('recC', keyChange(c, 'C', 'C', 'suspend', { reason: 'x' }, X + 3, ['R']), pin(X + 3));
+  h.add('enrolLee', enrol(c, 'lee', 'lee', ['made'], X + D, ['lee', 'A', 'B']), pin(X + D));
+  cpBy(h, 'cpC', c, 'C', X + 2 * D);
+  h.add('thiefRestart', charter({ version: 2, restartOf: idOf(c), admins: admins(['D', 'mal']), threshold: 1, recovery: K.Rx.did }, ['R', 'mal'], c), pin(X + W8 + H));
+  cpBy(h, 'cpA', c, 'A', X + W8 + 2 * H);
+  h.signoff('janeLater', c, 'jane', 'jane', 'made', R(4), at(X + 3 * W8));
+  push("a stolen recovery key quietly suspends every admin, then restarts: nobody cancels, but the admins' ordinary work voids every act", h, {
+    charters: [...ok('C1'), { id: 'thiefRestart', valid: false, findings: ['admins-active'] }],
+    enrolments: ok('enrolJane', 'enrolKen', 'enrolLee'),
+    keyChanges: ['recA', 'recB', 'recC'].map((id) => ({ id, valid: false, findings: ['admins-active'] })),
+    signoffs: [counts('janeLater')],
+    keys: [{ key: 'jane' }],
+    checkpoints: { list: ok('cpA', 'cpC'), heads: ['cpA', 'cpC'] },
+  });
+}
+
+// 103 (G6): an outward key alone cannot restart.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did, outwardKey: K.O.did });
+  h.add('outRestart', charter({ version: 2, restartOf: idOf(c), admins: admins(['D', 'mal']), threshold: 1, recovery: K.Rx.did }, ['O', 'mal'], c), pin(X));
+  h.signoff('janeAfter', c, 'jane', 'jane', 'made', R(5), at(X + W8 + H));
+  push('an outward key alone cannot restart a charter', h, {
+    charters: [...ok('C1'), { id: 'outRestart', valid: false, findings: ['unknown-signer'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+    signoffs: [counts('janeAfter')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
+// 104 (G7a, G7b): no way back is judged on the admins who count; the recovery key is no one's
+// staff key.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('C2otherStaff', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['B', 'B'], ['D', 'jane']), threshold: 2 }, ['A', 'B', 'jane'], c), pin(X));
+  h.add('C2recIsStaff', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.ken.did }, ['A', 'B', 'C'], c), pin(X + H));
+  push("no way back counts only the admins who count: another person's staff key listed as an admin is not one; and a recovery key may not be anyone's staff key", h, {
+    charters: [
+      ...ok('C1'),
+      { id: 'C2otherStaff', valid: false, findings: ['no-way-back'] },
+      { id: 'C2recIsStaff', valid: false, findings: ['recovery-key-in-use'] },
+    ],
+    enrolments: ok('enrolJane', 'enrolKen'),
+  });
+}
+
+// 105 (G8): Jane's key is re-enrolled to someone else after her enrolment is taken back; her
+// approval of her own make holds on paper, and says how.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.signoff('janeMade', c, 'jane', 'jane', 'made', R(9), at(X));
+  h.add('enrolJane2', enrol(c, 'jane', 'jane2', ['approved'], X + H, ['jane2', 'B', 'C']), pin(X + H));
+  h.add('bcConfirmA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x', compromisedFrom: z(T0 - 9 * D - 60) }, X + 2 * H, ['B', 'C']), pin(X + 2 * H));
+  h.add('enrolKeyToLee', enrol(c, 'lee', 'jane', ['made'], X + 3 * H, ['jane', 'B', 'C'], 'lee'), pin(X + 3 * H));
+  h.signoff('janeApproves', c, 'jane', 'jane2', 'approved', R(9), at(X + 4 * H));
+  push("a key re-enrolled to someone else after its first enrolment is taken back: its first owner's approval of a make by it is flagged", h, {
+    charters: ok('C1'),
+    enrolments: [
+      { id: 'enrolJane', valid: false, findings: ['taken-back'], takenBackOn: z(X + 2 * H) },
+      { id: 'enrolKen', valid: false, findings: ['taken-back'], takenBackOn: z(X + 2 * H) },
+      ...ok('enrolJane2', 'enrolKeyToLee'),
+    ],
+    keyChanges: [{ id: 'bcConfirmA', valid: true, findings: ['retroactive'] }],
+    signoffs: [{ ...refused('janeMade', 'enrolment-taken-back'), takenBackOn: z(X + 2 * H) }, counts('janeApproves', 'key-re-enrolled')],
+    keys: [{ key: 'jane' }, { key: 'jane2' }],
+  });
+}
+
+// 106 (G9, G9b): the last second of the wait. Activity in that very second voids the act.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('recB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  h.add('recC', keyChange(c, 'C', 'C', 'suspend', { reason: 'x' }, X + 1, ['R']), pin(X + 1));
+  h.add('cancelBlast', cancel(c, h.labels.recB, X + W8 - 1, ['A', 'B']), pin(X + W8 - 1));
+  h.add('cancelClate', cancel(c, h.labels.recC, X + 1 + W8, ['A', 'B']), pin(X + 1 + W8));
+  const r = h.add('restart', charter({ version: 2, restartOf: idOf(c), admins: admins(['D', 'mal']), threshold: 1, recovery: K.Rx.did }, ['R', 'mal'], c), pin(X + 2 * W8));
+  h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.Ry.did }, ['A', 'B', 'C'], c), pin(X + 3 * W8));
+  void r;
+  push('the last second of the wait: a cancel one second before its end holds, one at its end is too late, and admin activity in the very second a wait ends voids the act', h, {
+    charters: [...ok('C1', 'C2'), { id: 'restart', valid: false, findings: ['admins-active'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [
+      { id: 'recB', valid: false, findings: ['cancelled'] },
+      ...ok('cancelBlast'),
+      { id: 'recC', valid: false, findings: ['admins-active'] },
+      { id: 'cancelClate', valid: false, findings: ['too-late'] },
+    ],
+  });
+}
+
+// 107 (G10, should-fix 5): a recovery act signed with one admin against another takes effect
+// when the third is quiet: from its own date, it takes back an enrolment the suspended admin
+// co-signed, said with when it took effect; and it marks the window before.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('crSuspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'A lost', compromisedFrom: z(X - D) }, X, ['C', 'R']), pin(X));
+  h.add('enrolLee', enrol(c, 'lee', 'lee', ['made'], X + D, ['lee', 'A', 'C']), pin(X + D));
+  h.signoff('leeMade', c, 'lee', 'lee', 'made', R(12), at(X + 2 * D));
+  h.signoff('janeLater', c, 'jane', 'jane', 'made', R(13), at(X + W8 + H));
+  push('a recovery act that takes effect takes back from its own date an enrolment the suspended admin co-signed in the wait, with the time it took effect', h, {
+    charters: ok('C1'),
+    enrolments: [
+      { id: 'enrolJane', valid: true, findings: [] },
+      { id: 'enrolKen', valid: true, findings: [] },
+      { id: 'enrolLee', valid: false, findings: ['taken-back'], takenBackOn: z(X + W8) },
+    ],
+    keyChanges: [{ id: 'crSuspA', valid: true, findings: ['recovery', 'retroactive'] }],
+    signoffs: [{ ...refused('leeMade', 'enrolment-taken-back'), takenBackOn: z(X + W8) }, counts('janeLater')],
+    keys: [{ key: 'jane' }, { key: 'lee' }],
+  });
+}
+
+// 108 (pending8): a history that ends inside the wait: the act is pending, says when it would
+// take effect, and changes nothing.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('recJane', keyChange(c, 'jane', 'jane', 'suspend', { reason: 'x' }, T0, ['R']), pin(T0));
+  h.signoff('janeNextHour', c, 'jane', 'jane', 'made', R(1), at(T0 + H));
+  push('a history that ends inside the wait: the recovery act is pending, says when it would take effect, and changes nothing', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'recJane', valid: true, findings: ['recovery', 'recovery-pending'], takesEffectOn: z(T0 + W8) }],
+    signoffs: [counts('janeNextHour')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
@@ -2259,6 +2501,9 @@ const refusals = [
   ['checkpoint: seq above 2^32', withSubject(cpb, { keys: [{ ...cpb.credentialSubject.keys[0], seq: 2 ** 32 + 1 }] }, ['A'])],
   ['charter: the outward key is an admin key', withSubject(ch, { outwardKey: K.A.did }, CH)],
   ['charter: two admin people, threshold 2, no recovery key: no way back', withSubject(ch, { admins: admins(['A', 'A'], ['B', 'B']), threshold: 2 }, CH), 'no-way-back'],
+  ['charter: one admin person, threshold 1, no recovery key: no way back', withSubject(ch, { admins: admins(['A', 'A']), threshold: 1, soleOperator: true }, CH), 'no-way-back'],
+  ['charter: one person with two admin keys, threshold 1, no recovery key: no way back', withSubject(ch, { admins: admins(['A', 'A'], ['A', 'Astaff']), threshold: 1 }, CH), 'no-way-back'],
+  ['charter: the outward key is the recovery key', withSubject(ch, { recovery: K.R.did, outwardKey: K.R.did }, CH)],
   // No member of any object can hold a value nested 17 deep, so this one also has a reason that
   // is not text; `rule` names the rule it tests.
   ['nested more than 16 levels deep', withSubject(so, { reason: (() => { let v = 'x'; for (let i = 0; i < 40; i++) v = [v]; return v; })() }), 'depth'],

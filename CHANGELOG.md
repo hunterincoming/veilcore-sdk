@@ -7,75 +7,35 @@ Versions before 0.16.0 are described in their commit messages and on npm.
 - **SPEC 11.13, a draft: named sign-offs.** How an organisation records which of its people
   made, reviewed, approved, sent back, read, corrected or removed a record, so its records can be
   used under good-practice documentation rules (EU GACP Rev. 1, EU GMP Annex 11, 21 CFR Part 11
-  as a reference): a charter (admins, k of n counted by person, a recovery key, restarts shown as
-  breaks), enrolment of each person's key under a fixed person id, suspension (one admin, at
-  once, marked suspect after the fact when set in the past) and reinstatement (k admins),
-  sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
-  show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
-  a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (177: 6 name commitments, 5 objects,
-  70 refusals, 96 histories), made from the text by `conformance/signoffs-vectors.mjs` with
-  `node:crypto` alone, the reports written out by hand; a test checks the file is what the
-  generator makes and that its signatures check on their own. No implementation in this package
-  offers sign-offs yet; the VeilCore web application runs the vectors.
-  Revised on 4 December after independent reviews. Each case they found where a
-  removed admin, or one person, could count as the organisation or as their own second person
-  is now refused or shown, with a vector; that is not a proof that no other way exists. The
-  first round: the organisation's id is fixed by its first charter; a restart needs the
-  recovery or outward key and every sign-off under it says so; enrolments, key changes and
-  checkpoints name the charter in force when dated; whoever signed `made` or `corrected` can't
-  approve, whatever that sign-off's timing; an approval with no maker held counts but is flagged;
-  the maker's own review doesn't meet review-before-approval; only a pinned timestamp
-  authority's time leads; the earliest sealing counts; a reinstatement names the suspension it
-  lifts; a compromised admin key can be suspended from a past date. The second round: only the
-  charter in force can be replaced or restarted, one version on, so a replaced charter can't be
-  forked or extended later and a dropped recovery key can't restart anything; a suspended admin
-  key doesn't count on a charter change; one admin person or a threshold of 1 is carried forward
-  as `one-admin-history` to later charters and every sign-off under them; a history is read for
-  one organisation, everything else is set aside and listed, as are objects out of form; the
-  maker is the person the signing key is enrolled to; an approval before its made is flagged; a
-  key is one person's, admin or staff. Section 11.13.10 now says plainly that two person ids are
-  not shown to be two people.
-  The third round: within one second, key changes are read before charter changes, so a
-  suspension in the same second as a charter change applies to it, and two charter changes in
-  one second cannot follow one another (the second is `charter-not-in-force`); the maker is the
-  person of the valid enrolment of the signing key, and every person any enrolment of that key
-  names is treated as a maker too, so the check fails safe; counters are capped at 2^32 and
-  missing numbers are reported as ranges; a kept checkpoint head that no longer continues says
-  why (`signer-suspended` when a later suspension took it back); a person may suspend their own
-  admin key from their staff key; a charter that lists another person's staff key as an admin
-  key is reported and that key doesn't count; an outward key can't be an admin key.
-  The fourth round: key changes, charters and enrolments are read together in time order, so a
-  suspended staff key listed as an admin key doesn't count on a charter change (in the same
-  second too), and another person's staff key doesn't count as an admin on a charter change
-  either; an object given twice is read once; the sole-operator exception is for the sole admin
-  only; times before 1970 are refused.
-  The fifth round: a suspension by fewer than the threshold (not by the recovery key, not the
-  person's own) takes effect only from its own dated time, marks what a backdated start covers
-  without taking it back, and cannot leave fewer than the threshold admins unsuspended
-  (`would-freeze`); within one second suspensions are read before reinstatements; reinstatements
-  are checked again, to a fixed point, once every suspension is known; another person's staff key
-  can't sign a checkpoint as an admin; only enrolments the key itself signed name its makers;
-  objects nested more than 16 deep or with more than 64 proofs are refused for their form.
-  The sixth round replaced the suspension rules with a simpler model: anyone can hit pause; only
-  the group can change the past or the rules. Any admin, or the person, can pause a key from its
-  dated time on; a backdated pause only marks the window (`marked-suspect-by-pause`); a paused
-  key's sign-offs, checkpoints, enrolment signatures and pauses stop counting, but a paused admin
-  still votes on charter changes, confirmations and reinstatements, so `would-freeze` is gone.
-  Only a suspension confirmed by the threshold or the recovery key takes back what the key signed
-  from `compromisedFrom` (enrolment signatures, checkpoints, pauses, reinstatement votes); a
-  self-suspension is a pause. Suspensions in one second are read together; reinstatements are
-  re-checked to a fixed point. A maker comes only from a valid enrolment, and an approval with no
-  maker no longer counts (`maker-unknown`). The two cap refusals now break only their own rule.
-  The seventh round: a charter whose threshold is all its admin people and that has no recovery
-  key is refused for its form (`no-way-back`), so one lost or stolen key can never stop an
-  organisation. What the recovery key does alone (a suspension, a restart) is a recovery act: it
-  waits seven days, the admins' threshold can `cancel` it in that time (a new key change), and
-  it never reaches back before its own date. On a charter change the old recovery key counts as
-  one more admin, never the only one. An enrolment taken back by a later confirmed suspension
-  says so, with the date (`taken-back`, `enrolment-taken-back`, `maker-enrolment-taken-back`). A
-  charter change is decided once, against the enrolments as first read. Datings not in form set
-  the object aside for its form.
+  as a reference). W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
+  contract. What the draft now says:
+  - A charter names the admins, a threshold counted by person, and a recovery key kept offline.
+    One whose threshold is all its admin people, with no recovery key, is refused
+    (`no-way-back`), so one lost or stolen key can never stop an organisation. An outward key
+    (a lab or website key) names the organisation and has no power over the charter.
+  - Each person's key is enrolled under a fixed person id; a key is one person's.
+  - Anyone can hit pause; only the group can change the past or the rules. Any admin, or the
+    person, pauses a key at once and from then on only; a pause never removes an admin's vote.
+    Only a suspension the admins' threshold confirms takes back what a key signed, from a past
+    date if it says so. Reinstating takes the threshold.
+  - The recovery key never acts at once, and never acts while the admins are still around.
+    What it does without the threshold (a suspension, a restart, the vote a charter change
+    lacks) waits seven days and is void if the admins cancel it, lift it, replace the recovery
+    key, or simply do any ordinary work in that week; it never reaches back before its own date.
+    A history that ends inside the wait shows the act as `recovery-pending`.
+  - The maker of a record is the person the signing key is validly enrolled to; they cannot
+    approve it, and an approval with no maker does not count. Taken-back enrolments, and a key
+    re-enrolled to someone else, are shown.
+  - Dates lead with the timestamp authority's time and always show the gap from the device
+    clock; checkpoints and the head an auditor keeps; exactly what a verifier reports.
+  Vectors: `conformance/signoffs-v1.json` (192: 6 name commitments, 5 objects, 73 refusals,
+  108 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
+  alone, the reports written out by hand; a test checks the file is what the generator makes
+  and that its signatures check on their own. No implementation in this package offers
+  sign-offs yet; the VeilCore web application runs the vectors. Revised eight times on
+  4 December after independent reviews; each case they found is now a vector with the result
+  the text gives. That is not a proof that no other way exists, and section 11.13.10 says
+  plainly that two person ids are not shown to be two people.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as

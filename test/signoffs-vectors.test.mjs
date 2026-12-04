@@ -77,8 +77,8 @@ test('in the histories, only the sign-offs the report calls bad-signature fail t
 test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
-  assert.equal(V.refusals.length, 70);
-  assert.equal(V.histories.length, 96);
+  assert.equal(V.refusals.length, 73);
+  assert.equal(V.histories.length, 108);
 });
 
 test('the two cap refusals break their own rule: 65 proofs by 65 keys that each verify; the deep one adds no member', () => {
