@@ -59,12 +59,14 @@ test('every object of correct form has the id and proofs the text says', () => {
   }
 });
 
-test('in the histories, only the sign-offs the report calls bad-signature fail to verify', () => {
+test('in the histories, only the sign-offs the report calls bad-signature fail to verify (objects set aside for their form aside)', () => {
   let bad = 0;
   for (const h of V.histories) {
     const badIds = new Set(h.expect.signoffs.filter((s) => s.findings.includes('bad-signature')).map((s) => s.id));
+    const outOfForm = new Set(h.expect.setAside.filter((x) => x.why === 'form').map((x) => x.id));
     for (const o of h.input.objects) {
       const id = createHash('sha256').update(jcs(o), 'utf8').digest('hex');
+      if (outOfForm.has(id)) continue;
       assert.equal(proofsVerify(o), !badIds.has(id), `${h.name}: ${o.type[1]} ${id}`);
       if (badIds.has(id)) bad += 1;
     }
@@ -75,6 +77,6 @@ test('in the histories, only the sign-offs the report calls bad-signature fail t
 test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
-  assert.equal(V.refusals.length, 57);
-  assert.equal(V.histories.length, 30);
+  assert.equal(V.refusals.length, 62);
+  assert.equal(V.histories.length, 38);
 });

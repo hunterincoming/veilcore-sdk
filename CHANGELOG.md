@@ -13,20 +13,29 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (98: 6 name commitments, 5 objects,
-  57 refusals, 30 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (111: 6 name commitments, 5 objects,
+  62 refusals, 38 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.
-  Revised the same day after an independent review found ways for one person to count as their
-  own second person, each closed with a vector: the organisation's id is fixed by its first
-  charter; a restart needs the recovery or outward key and every sign-off under it says so;
-  enrolments, key changes and checkpoints name the charter in force when dated; whoever signed
-  `made` or `corrected` can't approve, whatever that sign-off's timing; an approval with no maker
-  held is flagged; the maker's own review doesn't meet review-before-approval; enrolments count
-  only in their own organisation; only a pinned timestamp authority's time leads; the earliest
-  sealing counts; a reinstatement names the suspension it lifts; a compromised admin key can be
-  suspended from a past date.
+  Revised twice on 4 December after two independent reviews. Each case they found where a
+  removed admin, or one person, could count as the organisation or as their own second person
+  is now refused or shown, with a vector; that is not a proof that no other way exists. The
+  first round: the organisation's id is fixed by its first charter; a restart needs the
+  recovery or outward key and every sign-off under it says so; enrolments, key changes and
+  checkpoints name the charter in force when dated; whoever signed `made` or `corrected` can't
+  approve, whatever that sign-off's timing; an approval with no maker held counts but is flagged;
+  the maker's own review doesn't meet review-before-approval; only a pinned timestamp
+  authority's time leads; the earliest sealing counts; a reinstatement names the suspension it
+  lifts; a compromised admin key can be suspended from a past date. The second round: only the
+  charter in force can be replaced or restarted, one version on, so a replaced charter can't be
+  forked or extended later and a dropped recovery key can't restart anything; a suspended admin
+  key doesn't count on a charter change; one admin person or a threshold of 1 is carried forward
+  as `one-admin-history` to later charters and every sign-off under them; a history is read for
+  one organisation, everything else is set aside and listed, as are objects out of form; the
+  maker is the person the signing key is enrolled to; an approval before its made is flagged; a
+  key is one person's, admin or staff. Section 11.13.10 now says plainly that two person ids are
+  not shown to be two people.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as
