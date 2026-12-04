@@ -13,8 +13,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (111: 6 name commitments, 5 objects,
-  62 refusals, 38 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (112: 6 name commitments, 5 objects,
+  62 refusals, 39 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.

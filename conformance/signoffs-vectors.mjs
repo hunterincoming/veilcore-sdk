@@ -1095,6 +1095,24 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
   });
 }
 
+// 39 ---------------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = h.add('C1', C1(), pin(T0 - 10 * D));
+  h.add('enrolJane', enrol(c, 'jane', 'jane', ['made'], T0 - 9 * D, ['jane', 'A', 'C']), pin(T0 - 9 * D));
+  h.add('enrolJane2', enrol(c, 'jane', 'jane2', ['approved'], T0 - 8 * D, ['jane2', 'A', 'B']), pin(T0 - 8 * D));
+  h.signoff('made', c, 'jane', 'jane', 'made', R(1), at(T0));
+  h.add('suspendAdminC', keyChange(c, 'C', 'C', 'suspend', { compromisedFrom: z(T0 - 10 * D), reason: 'admin laptop stolen' }, T0 + H - 5, ['A']), pin(T0 + H));
+  h.signoff('approved', c, 'jane', 'jane2', 'approved', R(1), at(T0 + 2 * H));
+  push("a maker stays the maker when a later suspension of an admin undoes the maker's enrolment", h, {
+    charters: ok('C1'),
+    enrolments: [{ id: 'enrolJane', valid: false, findings: ['too-few-admins'] }, ...ok('enrolJane2')],
+    keyChanges: [{ id: 'suspendAdminC', valid: true, findings: ['retroactive'] }],
+    signoffs: [refused('made', 'not-enrolled'), refused('approved', 'self-approval')],
+    keys: [{ key: 'jane' }, { key: 'jane2' }],
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
