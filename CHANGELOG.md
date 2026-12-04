@@ -25,19 +25,21 @@ Versions before 0.16.0 are described in their commit messages and on npm.
     inside the wait shows the act as `recovery-pending`. Said plainly in the draft: a stolen
     recovery key alone needs every admin but one to be quiet for a week, nobody in a one-person
     organisation; with one admin key it can remove the other admin of a two-person organisation
-    while they work. Guard it as all the admin keys together, offline. Any working admin key,
-    stolen or not, stalls recovery; two-of-two founders need about seven days to recover from
-    one stolen key; suspend every key of the stolen person first, then replace the charter.
+    while they work. Guard it as all the admin keys together, offline. Any working key, admin
+    or staff, of an admin it does not name, stolen or not, stalls recovery; confirm a stolen
+    admin key's suspension, do not just pause it; two-of-two founders need about seven days
+    to recover from one stolen key; suspend every key of the stolen person first, then
+    replace the charter.
   - The maker of a record is the person the signing key is validly enrolled to; they cannot
     approve it, and an approval with no maker does not count. Taken-back enrolments, and a key
     re-enrolled to someone else, are shown.
   - Dates lead with the timestamp authority's time and always show the gap from the device
     clock; checkpoints and the head an auditor keeps; exactly what a verifier reports.
-  Vectors: `conformance/signoffs-v1.json` (203: 6 name commitments, 5 objects, 73 refusals,
-  119 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
+  Vectors: `conformance/signoffs-v1.json` (206: 6 name commitments, 5 objects, 73 refusals,
+  122 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
   alone, the reports written out by hand; a test checks the file is what the generator makes
   and that its signatures check on their own. No implementation in this package offers
-  sign-offs yet; the VeilCore web application runs the vectors. Revised nine times on
+  sign-offs yet; the VeilCore web application runs the vectors. Revised ten times on
   4 December after independent reviews; each case they found is now a vector with the result
   the text gives. That is not a proof that no other way exists, and section 11.13.10 says
   plainly that two person ids are not shown to be two people.

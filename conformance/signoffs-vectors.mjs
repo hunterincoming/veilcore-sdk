@@ -2582,6 +2582,65 @@ for (const bFirst of [false, true]) {
   });
 }
 
+// ---- tenth review: only a proof that counts as a vote exempts its owner ---------------------
+const validCps = (tag, n) => Array.from({ length: n }, (_, i) => ({ id: `cp${tag}${i + 1}`, valid: true, findings: [] }));
+const heads = (tag, n) => Array.from({ length: n }, (_, i) => `cp${tag}${i + 1}`);
+
+// 120 (N1): two of three with a recovery key. B's second admin key E was stolen, and the
+// admins confirmed its suspension. The thief signs recovery acts with the recovery key and E;
+// E's proof is no vote, so it does not exempt B, and the work of A and B voids every act.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['B', 'E'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('confirmSuspE', keyChange(c, 'B', 'E', 'suspend', { reason: 'stolen' }, X - D, ['A', 'C']), pin(X - D));
+  h.add('reSuspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['E', 'R']), pin(X));
+  h.add('reSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X + 60, ['E', 'R']), pin(X + 60));
+  h.add('restart', charter({ version: 2, restartOf: idOf(c), admins: admins(['D', 'mal']), threshold: 1, recovery: K.Ry.did }, ['R', 'mal'], c), pin(X + 120));
+  daily(h, c, 'A', X, 9, 'A');
+  daily(h, c, 'B', X, 9, 'B');
+  push("a recovery act co-signed with a key under a confirmed suspension does not exempt that key's owner: the owner's work voids it", h, {
+    charters: [...ok('C1'), { id: 'restart', valid: false, findings: ['admins-active'] }],
+    keyChanges: [
+      ...ok('confirmSuspE'),
+      { id: 'reSuspA', valid: false, findings: ['admins-active'] },
+      { id: 'reSuspB', valid: false, findings: ['admins-active'] },
+    ],
+    checkpoints: { list: [...validCps('A', 9), ...validCps('B', 9)], heads: [...heads('A', 9), ...heads('B', 9)] },
+  });
+}
+
+// 121 (N1b): the same with another person's staff key wrongly listed as B's admin key: its proof
+// is no vote either, and B's work voids the act.
+{
+  const h = history();
+  const c0 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('enrolSam', enrol(c0, 'D', 'sam', ['made'], T0 - 9 * D, ['sam', 'A', 'B'], 'sam'), pin(T0 - 9 * D));
+  const c = h.add('C2', charter({ version: 2, previous: idOf(c0), admins: admins(['A', 'A'], ['B', 'B'], ['B', 'sam'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C'], c0), pin(T0 - 8 * D));
+  h.add('rsSuspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['R', 'sam']), pin(X));
+  daily(h, c, 'B', X, 9, 'B');
+  push("a recovery act co-signed with another person's staff key listed as an admin key does not exempt the admin it is listed for", h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: ok('enrolSam'),
+    keyChanges: [{ id: 'rsSuspA', valid: false, findings: ['admins-active'] }],
+    checkpoints: { list: validCps('B', 9), heads: heads('B', 9) },
+  });
+}
+
+// 122 (N7): a key that is only paused still counts as a vote, so it still exempts its owner:
+// B's work does not void an act B's paused key co-signed. Confirm a stolen key; do not only pause it.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['B', 'E'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('pauseE', keyChange(c, 'B', 'E', 'suspend', { reason: 'lost' }, X - D, ['B']), pin(X - D));
+  h.add('reSuspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['E', 'R']), pin(X));
+  daily(h, c, 'B', X, 9, 'B');
+  push('a paused key still counts as a vote, so it still exempts its owner: only a confirmed suspension stops a stolen admin key from doing so', h, {
+    charters: ok('C1'),
+    keyChanges: [{ id: 'pauseE', valid: true, findings: ['pause'] }, { id: 'reSuspA', valid: true, findings: ['recovery'] }],
+    checkpoints: { list: validCps('B', 9), heads: heads('B', 9) },
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
