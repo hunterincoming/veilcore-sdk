@@ -78,5 +78,5 @@ test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
   assert.equal(V.refusals.length, 67);
-  assert.equal(V.histories.length, 62);
+  assert.equal(V.histories.length, 63);
 });

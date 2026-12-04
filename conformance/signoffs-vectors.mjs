@@ -1456,6 +1456,21 @@ for (const sameSecond of [false, true]) {
   });
 }
 
+// 63 ---------------------------------------------------------------------------------------
+{
+  const h = history();
+  const c1 = usual(h);
+  const t = T0 + D;
+  const c2 = h.add('C2', C2of(c1, { idleMinutes: 10 }, ['A', 'B']), pin(t));
+  h.add('enrolLee', enrol(c2, 'lee', 'lee', ['made'], t, ['lee', 'A', 'B']), pin(t));
+  h.add('leeSuspendsOwn', keyChange(c2, 'lee', 'lee', 'suspend', { reason: 'phone lost' }, t + 60, ['lee']), pin(t + 60));
+  push('an enrolment in the same second as the charter it names is read after that charter', h, {
+    charters: ok('C1', 'C2'),
+    enrolments: ok('enrolJane', 'enrolKen', 'enrolLee'),
+    keyChanges: ok('leeSuspendsOwn'),
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
