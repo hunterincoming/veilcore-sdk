@@ -13,8 +13,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (164: 6 name commitments, 5 objects,
-  69 refusals, 84 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (177: 6 name commitments, 5 objects,
+  70 refusals, 96 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.
@@ -67,6 +67,15 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   self-suspension is a pause. Suspensions in one second are read together; reinstatements are
   re-checked to a fixed point. A maker comes only from a valid enrolment, and an approval with no
   maker no longer counts (`maker-unknown`). The two cap refusals now break only their own rule.
+  The seventh round: a charter whose threshold is all its admin people and that has no recovery
+  key is refused for its form (`no-way-back`), so one lost or stolen key can never stop an
+  organisation. What the recovery key does alone (a suspension, a restart) is a recovery act: it
+  waits seven days, the admins' threshold can `cancel` it in that time (a new key change), and
+  it never reaches back before its own date. On a charter change the old recovery key counts as
+  one more admin, never the only one. An enrolment taken back by a later confirmed suspension
+  says so, with the date (`taken-back`, `enrolment-taken-back`, `maker-enrolment-taken-back`). A
+  charter change is decided once, against the enrolments as first read. Datings not in form set
+  the object aside for its form.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as
