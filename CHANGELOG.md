@@ -13,8 +13,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (141: 6 name commitments, 5 objects,
-  67 refusals, 63 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (153: 6 name commitments, 5 objects,
+  69 refusals, 73 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.
@@ -50,6 +50,13 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   second too), and another person's staff key doesn't count as an admin on a charter change
   either; an object given twice is read once; the sole-operator exception is for the sole admin
   only; times before 1970 are refused.
+  The fifth round: a suspension by fewer than the threshold (not by the recovery key, not the
+  person's own) takes effect only from its own dated time, marks what a backdated start covers
+  without taking it back, and cannot leave fewer than the threshold admins unsuspended
+  (`would-freeze`); within one second suspensions are read before reinstatements; reinstatements
+  are checked again, to a fixed point, once every suspension is known; another person's staff key
+  can't sign a checkpoint as an admin; only enrolments the key itself signed name its makers;
+  objects nested more than 16 deep or with more than 64 proofs are refused for their form.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as

@@ -77,6 +77,6 @@ test('in the histories, only the sign-offs the report calls bad-signature fail t
 test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
-  assert.equal(V.refusals.length, 67);
-  assert.equal(V.histories.length, 63);
+  assert.equal(V.refusals.length, 69);
+  assert.equal(V.histories.length, 73);
 });
