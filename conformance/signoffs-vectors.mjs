@@ -1641,6 +1641,22 @@ for (const suspensionFirst of [false, true]) {
   });
 }
 
+// 74: one admin backdating a staff key's suspension marks the sign-offs it covers, and keeps them.
+{
+  const h = history();
+  const c = usual(h);
+  h.signoff('inWindow', c, 'jane', 'jane', 'made', R(1), at(T0));
+  h.add('aSuspJane', keyChange(c, 'jane', 'jane', 'suspend', { reason: 'phone lost', compromisedFrom: z(T0 - H) }, T0 + H, ['A']), pin(T0 + H));
+  h.signoff('after', c, 'jane', 'jane', 'made', R(2), at(T0 + 2 * H));
+  push("one admin's backdated suspension of a staff key marks the sign-offs in its window and does not take them back", h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'aSuspJane', valid: true, findings: ['below-threshold', 'retroactive'] }],
+    signoffs: [counts('inWindow', 'marked-suspect-below-threshold'), refused('after', 'after-suspension')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
