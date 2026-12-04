@@ -78,5 +78,16 @@ test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
   assert.equal(V.refusals.length, 69);
-  assert.equal(V.histories.length, 74);
+  assert.equal(V.histories.length, 84);
+});
+
+test('the two cap refusals break their own rule: 65 proofs by 65 keys that each verify; the deep one adds no member', () => {
+  const proofs = V.refusals.find((r) => r.rule === 'proofs').object;
+  const vms = proofs.proof.map((p) => p.verificationMethod);
+  assert.equal(vms.length, 65);
+  assert.deepEqual(vms, [...new Set(vms)].sort());
+  assert.ok(proofsVerify(proofs));
+  const deep = V.refusals.find((r) => r.rule === 'depth').object;
+  assert.deepEqual(Object.keys(deep.credentialSubject).sort(), Object.keys(V.objects.find((o) => o.kind === 'signoff').object.credentialSubject).sort());
+  assert.equal(deep.proof.length, 1);
 });

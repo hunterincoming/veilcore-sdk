@@ -13,12 +13,12 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (154: 6 name commitments, 5 objects,
-  69 refusals, 74 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (164: 6 name commitments, 5 objects,
+  69 refusals, 84 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.
-  Revised twice on 4 December after two independent reviews. Each case they found where a
+  Revised on 4 December after independent reviews. Each case they found where a
   removed admin, or one person, could count as the organisation or as their own second person
   is now refused or shown, with a vector; that is not a proof that no other way exists. The
   first round: the organisation's id is fixed by its first charter; a restart needs the
@@ -57,6 +57,16 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   are checked again, to a fixed point, once every suspension is known; another person's staff key
   can't sign a checkpoint as an admin; only enrolments the key itself signed name its makers;
   objects nested more than 16 deep or with more than 64 proofs are refused for their form.
+  The sixth round replaced the suspension rules with a simpler model: anyone can hit pause; only
+  the group can change the past or the rules. Any admin, or the person, can pause a key from its
+  dated time on; a backdated pause only marks the window (`marked-suspect-by-pause`); a paused
+  key's sign-offs, checkpoints, enrolment signatures and pauses stop counting, but a paused admin
+  still votes on charter changes, confirmations and reinstatements, so `would-freeze` is gone.
+  Only a suspension confirmed by the threshold or the recovery key takes back what the key signed
+  from `compromisedFrom` (enrolment signatures, checkpoints, pauses, reinstatement votes); a
+  self-suspension is a pause. Suspensions in one second are read together; reinstatements are
+  re-checked to a fixed point. A maker comes only from a valid enrolment, and an approval with no
+  maker no longer counts (`maker-unknown`). The two cap refusals now break only their own rule.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as
