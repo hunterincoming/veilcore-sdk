@@ -2403,6 +2403,185 @@ const W8 = 7 * D;
   });
 }
 
+// ---- ninth review: what the recovery key can do, said plainly -------------------------------
+const daily = (h, c, key, from, n, tag) => {
+  for (let i = 1; i <= n; i++) cpBy(h, `cp${tag}${i}`, c, key, from + i * D - 600);
+};
+const cpList = (tag, n, why) => Array.from({ length: n }, (_, i) => ({ id: `cp${tag}${i + 1}`, valid: false, findings: [why(i + 1)] }));
+
+// 109 (H1): two founders and a stolen recovery key. Founder A works every day; B is away. The
+// thief suspends A first (only B, who is quiet, could void that), then B, then restarts: A's work
+// is taken back from the first act's date and voids nothing.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.R.did }, ['A', 'B']), pin(T0 - 10 * D));
+  h.add('rSuspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  h.add('rSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X + 60, ['R']), pin(X + 60));
+  h.add('restart', charter({ version: 2, restartOf: idOf(c), admins: admins(['D', 'mal']), threshold: 1, recovery: K.Ry.did }, ['R', 'mal'], c), pin(X + 120));
+  daily(h, c, 'A', X, 9, 'A');
+  push('a stolen recovery key alone takes a two-person organisation when one admin is away: it suspends the one who works first, and that work then voids nothing', h, {
+    charters: [...ok('C1'), { id: 'restart', valid: true, findings: ['restarted', 'single-admin'] }],
+    keyChanges: [{ id: 'rSuspA', valid: true, findings: ['recovery'] }, { id: 'rSuspB', valid: true, findings: ['recovery'] }],
+    checkpoints: { list: cpList('A', 9, (i) => (i <= 7 ? 'signer-suspended' : 'charter-not-in-force')) },
+  });
+}
+
+// 110, 111 (H2): one admin and the recovery key. The admin's work never voids an act that
+// suspends them; only their cancel does.
+for (const cancels of [false, true]) {
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A']), threshold: 1, soleOperator: true, recovery: K.R.did }, ['A']), pin(T0 - 10 * D));
+  h.add('rSuspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  h.add('restart', charter({ version: 2, restartOf: idOf(c), admins: admins(['D', 'mal']), threshold: 1, soleOperator: true, recovery: K.Ry.did }, ['R', 'mal'], c), pin(X + 60));
+  if (cancels) h.add('aCancels', cancel(c, h.labels.rSuspA, X + D, ['A']), pin(X + D));
+  daily(h, c, 'A', X, 9, 'A');
+  push(
+    cancels
+      ? 'in a one-person organisation the admin cancels the recovery act alone; that cancel is work that voids the restart too'
+      : "in a one-person organisation a stolen recovery key needs nobody to be quiet: the admin's daily work voids nothing, and only a cancel would stop it",
+    h,
+    cancels
+      ? {
+          charters: [{ id: 'C1', valid: true, findings: ['single-admin'] }, { id: 'restart', valid: false, findings: ['admins-active'] }],
+          keyChanges: [{ id: 'rSuspA', valid: false, findings: ['cancelled'] }, ...ok('aCancels')],
+          checkpoints: { list: Array.from({ length: 9 }, (_, i) => ({ id: `cpA${i + 1}`, valid: true, findings: [] })), heads: Array.from({ length: 9 }, (_, i) => `cpA${i + 1}`) },
+        }
+      : {
+          charters: [{ id: 'C1', valid: true, findings: ['single-admin'] }, { id: 'restart', valid: true, findings: ['one-admin-history', 'restarted', 'single-admin'] }],
+          keyChanges: [{ id: 'rSuspA', valid: true, findings: ['recovery'] }],
+          checkpoints: { list: cpList('A', 9, (i) => (i <= 7 ? 'signer-suspended' : 'charter-not-in-force')) },
+        },
+  );
+}
+
+// 112, 113 (H3, H3b): two of three. A thief holds admin A's key and the recovery key; B works
+// every day, C is away. Spread over three seconds, the thief suspends B (only quiet C could void
+// it), then C (B's work is taken back by then), then replaces the charter. In one second the
+// three acts are read together, and B's work voids the two that do not name B.
+for (const oneSecond of [false, true]) {
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('arSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'x' }, X, ['A', 'R']), pin(X));
+  h.add('arSuspC', keyChange(c, 'C', 'C', 'suspend', { reason: 'x' }, oneSecond ? X : X + 60, ['A', 'R']), pin(oneSecond ? X : X + 60));
+  h.add('arC2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['D', 'mal']), threshold: 1, recovery: K.Ry.did }, ['A', 'R', 'mal'], c), pin(oneSecond ? X : X + 120));
+  daily(h, c, 'B', X, 9, 'B');
+  push(
+    oneSecond
+      ? 'the same three acts in one second are read together: the working admin\'s work voids the two that do not name them'
+      : 'the recovery key with one admin key needs every admin but two to be quiet: in two of three, one; it suspends the working admin first',
+    h,
+    oneSecond
+      ? {
+          charters: [...ok('C1'), { id: 'arC2', valid: false, findings: ['admins-active'] }],
+          enrolments: ok('enrolJane', 'enrolKen'),
+          keyChanges: [{ id: 'arSuspB', valid: true, findings: ['recovery'] }, { id: 'arSuspC', valid: false, findings: ['admins-active'] }],
+          checkpoints: { list: cpList('B', 9, () => 'signer-suspended') },
+        }
+      : {
+          charters: [...ok('C1'), { id: 'arC2', valid: true, findings: ['threshold-one'] }],
+          enrolments: ok('enrolJane', 'enrolKen'),
+          keyChanges: [{ id: 'arSuspB', valid: true, findings: ['recovery'] }, { id: 'arSuspC', valid: true, findings: ['recovery'] }],
+          checkpoints: { list: cpList('B', 9, (i) => (i <= 7 ? 'signer-suspended' : 'charter-not-in-force')) },
+        },
+  );
+}
+
+// 114 (H4b): the honest path in the wrong order. The charter change comes first, and the stolen
+// key's checkpoint in its wait voids it; the suspension a minute later takes effect. A week lost.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('arC2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['D', 'D']), threshold: 1, recovery: K.Ry.did }, ['A', 'D', 'R'], c), pin(X));
+  cpBy(h, 'thiefCp', c, 'B', X + 30);
+  h.add('arSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'stolen' }, X + 60, ['A', 'R']), pin(X + 60));
+  h.signoff('soAfter', c, 'jane', 'jane', 'made', R(1), at(X + W8 + H));
+  push('the wrong order loses a week: a charter change before the stolen key is suspended is voided by that key\'s work', h, {
+    charters: [...ok('C1'), { id: 'arC2', valid: false, findings: ['admins-active'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'arSuspB', valid: true, findings: ['recovery'] }],
+    signoffs: [counts('soAfter')],
+    keys: [{ key: 'jane' }],
+    checkpoints: { list: ok('thiefCp'), heads: ['thiefCp'] },
+  });
+}
+
+// 115, 116 (H5, H5b): the thief also holds the stolen person's staff key. Suspending only the
+// admin key is not enough: the staff key's sign-offs void the charter change. Pause the staff
+// key too, and the charter change takes effect.
+for (const pauseStaff of [false, true]) {
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  h.add('enrolBstaff', enrol(c, 'B', 'sam', ['made'], T0 - 8 * D, ['sam', 'A', 'C'], 'sam'), pin(T0 - 8 * D));
+  h.add('arSuspB', keyChange(c, 'B', 'B', 'suspend', { reason: 'stolen' }, X, ['A', 'R']), pin(X));
+  if (pauseStaff) h.add('aPauseStaff', keyChange(c, 'B', 'sam', 'suspend', { reason: 'stolen' }, X + 30, ['A']), pin(X + 30));
+  h.add('arC2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['D', 'D']), threshold: 1, recovery: K.Ry.did }, ['A', 'D', 'R'], c), pin(X + 60));
+  for (let i = 1; i <= 8; i++) h.signoff(`so${i}`, c, 'B', 'sam', 'made', R(10 + i), at(X + i * D - 900));
+  const sos = Array.from({ length: 8 }, (_, i) => `so${i + 1}`);
+  push(
+    pauseStaff
+      ? '...and with the staff key paused too, the charter change takes effect: suspend every key of the stolen person first'
+      : "suspending only the stolen person's admin key is not enough: their staff key's sign-offs void the charter change",
+    h,
+    pauseStaff
+      ? {
+          charters: [...ok('C1'), { id: 'arC2', valid: true, findings: ['threshold-one'] }],
+          enrolments: ok('enrolJane', 'enrolKen', 'enrolBstaff'),
+          keyChanges: [{ id: 'arSuspB', valid: true, findings: ['recovery'] }, { id: 'aPauseStaff', valid: true, findings: ['pause'] }],
+          signoffs: sos.map((id, i) => (i < 7 ? refused(id, 'after-suspension') : refused(id, 'after-suspension', 'one-admin-history'))),
+          keys: [{ key: 'sam' }],
+        }
+      : {
+          charters: [...ok('C1'), { id: 'arC2', valid: false, findings: ['admins-active'] }],
+          enrolments: ok('enrolJane', 'enrolKen', 'enrolBstaff'),
+          keyChanges: [{ id: 'arSuspB', valid: true, findings: ['recovery'] }],
+          signoffs: sos.map((id) => counts(id)),
+          keys: [{ key: 'sam' }],
+        },
+  );
+}
+
+// 117 (h12): only a proof that counts is work. A charter lists Jane's staff key as admin D's key;
+// D's "pause" signed with it is a pause, but it is not D at work, and voids nothing.
+{
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['B', 'B'], ['D', 'jane']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'jane'], c), pin(T0 - 5 * D));
+  h.add('rSuspA', keyChange(c2, 'A', 'A', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  h.add('janePausesKen', keyChange(c2, 'ken', 'ken', 'suspend', { reason: 'x' }, X + D, ['jane']), pin(X + D));
+  h.signoff('late', c2, 'ken', 'ken', 'reviewed', R(1), at(X + W8 + H));
+  push("another person's staff key listed as an admin key is not that admin at work: it does not void a recovery act", h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'rSuspA', valid: true, findings: ['recovery'] }, { id: 'janePausesKen', valid: true, findings: ['pause'] }],
+    signoffs: [refused('late', 'after-suspension')],
+    keys: [{ key: 'ken' }],
+  });
+}
+
+// 118 (H3b, both id orders): recovery acts whose waits end in one second are read together,
+// whatever their ids: an attacker cannot tune ids so that one act's effect hides the work that
+// voids another.
+for (const bFirst of [false, true]) {
+  const h = history();
+  const c = usual(h, { recovery: K.R.did });
+  let sb;
+  let sc;
+  for (let i = 0; ; i++) {
+    sb = keyChange(c, 'B', 'B', 'suspend', { reason: `x${i}` }, X, ['A', 'R']);
+    sc = keyChange(c, 'C', 'C', 'suspend', { reason: 'y' }, X, ['A', 'R']);
+    if ((idOf(sb) < idOf(sc)) === bFirst) break;
+  }
+  h.add('arSuspB', sb, pin(X));
+  h.add('arSuspC', sc, pin(X));
+  daily(h, c, 'B', X, 9, 'B');
+  push(`recovery acts whose waits end in one second are read together (${bFirst ? 'the act on the working admin sorts first' : 'it sorts last'})`, h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    keyChanges: [{ id: 'arSuspB', valid: true, findings: ['recovery'] }, { id: 'arSuspC', valid: false, findings: ['admins-active'] }],
+    checkpoints: { list: cpList('B', 9, () => 'signer-suspended') },
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
