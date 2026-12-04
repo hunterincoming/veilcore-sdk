@@ -13,8 +13,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (133: 6 name commitments, 5 objects,
-  65 refusals, 57 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (140: 6 name commitments, 5 objects,
+  67 refusals, 62 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.
@@ -45,6 +45,11 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   why (`signer-suspended` when a later suspension took it back); a person may suspend their own
   admin key from their staff key; a charter that lists another person's staff key as an admin
   key is reported and that key doesn't count; an outward key can't be an admin key.
+  The fourth round: key changes, charters and enrolments are read together in time order, so a
+  suspended staff key listed as an admin key doesn't count on a charter change (in the same
+  second too), and another person's staff key doesn't count as an admin on a charter change
+  either; an object given twice is read once; the sole-operator exception is for the sole admin
+  only; times before 1970 are refused.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as

@@ -1392,6 +1392,70 @@ for (const retro of [false, true]) {
   });
 }
 
+// ---- fourth review ---------------------------------------------------------------------------
+// 58, 59 (A1, A1b) ---------------------------------------------------------------------------
+for (const sameSecond of [false, true]) {
+  const h = history();
+  const c1 = usual(h);
+  const ts = sameSecond ? T0 - 4 * D : T0 - 5 * D;
+  h.add('suspJane', keyChange(c1, 'jane', 'jane', 'suspend', { reason: 'phone stolen' }, ts, ['A']), pin(ts));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['jane', 'jane']), threshold: 2 }, ['A', 'B', 'jane'], c1), pin(T0 - 4 * D));
+  if (!sameSecond) h.add('enrolLee', enrol(c2, 'lee', 'lee', ['made'], T0 - 3 * D, ['lee', 'A', 'jane']), pin(T0 - 3 * D));
+  push(
+    sameSecond
+      ? 'a suspended staff key, listed as an admin key, does not count on a charter change in the same second'
+      : 'a suspended staff key, listed as an admin key, does not count on a later charter change',
+    h,
+    {
+      charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
+      enrolments: [...ok('enrolJane', 'enrolKen'), ...(sameSecond ? [] : [{ id: 'enrolLee', valid: false, findings: ['unknown-charter'] }])],
+      keyChanges: ok('suspJane'),
+    },
+  );
+}
+
+// 60 (A2) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c1 = usual(h);
+  const c2 = h.add('C2', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'jane']), threshold: 2, version: 2, previous: idOf(c1) }, ['A', 'B', 'jane'], c1), pin(T0 - 5 * D));
+  h.add('C3', charter({ admins: admins(['A', 'A'], ['D', 'jane']), threshold: 2, version: 3, previous: idOf(c2) }, ['A', 'jane'], c1), pin(T0 - 3 * D));
+  push("another person's staff key does not count as an admin on a charter change either", h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }, { id: 'C3', valid: false, findings: ['too-few-admins'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+  });
+}
+
+// 61 (A3) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  h.signoff('made', c, 'jane', 'jane', 'made', R(1), at(T0));
+  h.objects.push(h.objects[h.objects.length - 1]);
+  h.objects.push(h.objects[0]);
+  push('an object given twice is read once: no second charter, no counter fork', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    signoffs: [counts('made')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
+// 62 (A4) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = h.add('S1', charter({ admins: admins(['sam', 'Sadm']), threshold: 1, soleOperator: true }, ['Sadm']), pin(T0 - 10 * D));
+  h.add('enrolJane', enrol(c, 'jane', 'jane', ['approved', 'made'], T0 - 9 * D, ['jane', 'Sadm']), pin(T0 - 9 * D));
+  h.signoff('made', c, 'jane', 'jane', 'made', R(1), at(T0));
+  h.signoff('approved', c, 'jane', 'jane', 'approved', R(1), at(T0 + H));
+  push('the sole-operator exception is for the sole admin only: someone the sole operator enrols cannot approve their own record', h, {
+    charters: [{ id: 'S1', valid: true, findings: ['single-admin'] }],
+    enrolments: ok('enrolJane'),
+    signoffs: [counts('made', 'one-admin-history'), refused('approved', 'one-admin-history', 'self-approval')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
@@ -1452,6 +1516,8 @@ const refusals = [
   ['signedAt without an offset', withSubject(so, { signedAt: '2027-03-02T10:00:00' })],
   ['signedAt with a fraction of a second', withSubject(so, { signedAt: '2027-03-02T10:00:00.5+01:00' })],
   ['signedAt on 30 February', withSubject(so, { signedAt: '2027-02-30T10:00:00+01:00' })],
+  ['signedAt in the year 70, which is not 1970', withSubject(so, { signedAt: '0070-01-01T00:00:00Z' })],
+  ['signedAt before 1970', withSubject(so, { signedAt: '1969-12-31T23:59:59Z' })],
   ['a time zone name with a space', withSubject(so, { timeZone: 'America/New York' })],
   ['signedAt with the offset -00:00 (RFC 3339: offset unknown)', withSubject(so, { signedAt: '2027-03-02T09:00:00-00:00' })],
   ['head on a sign-off that is not history-reviewed', withSubject(so, { head: [R(5)] })],
