@@ -13,8 +13,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
   show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
   a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
-  contract. New vectors, `conformance/signoffs-v1.json` (112: 6 name commitments, 5 objects,
-  62 refusals, 39 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  contract. New vectors, `conformance/signoffs-v1.json` (133: 6 name commitments, 5 objects,
+  65 refusals, 57 histories), made from the text by `conformance/signoffs-vectors.mjs` with
   `node:crypto` alone, the reports written out by hand; a test checks the file is what the
   generator makes and that its signatures check on their own. No implementation in this package
   offers sign-offs yet; the VeilCore web application runs the vectors.
@@ -36,6 +36,15 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   maker is the person the signing key is enrolled to; an approval before its made is flagged; a
   key is one person's, admin or staff. Section 11.13.10 now says plainly that two person ids are
   not shown to be two people.
+  The third round: within one second, key changes are read before charter changes, so a
+  suspension in the same second as a charter change applies to it, and two charter changes in
+  one second cannot follow one another (the second is `charter-not-in-force`); the maker is the
+  person of the valid enrolment of the signing key, and every person any enrolment of that key
+  names is treated as a maker too, so the check fails safe; counters are capped at 2^32 and
+  missing numbers are reported as ranges; a kept checkpoint head that no longer continues says
+  why (`signer-suspended` when a later suspension took it back); a person may suspend their own
+  admin key from their staff key; a charter that lists another person's staff key as an admin
+  key is reported and that key doesn't count; an outward key can't be an admin key.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as

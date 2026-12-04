@@ -58,7 +58,7 @@ const keyOf = (label) => {
   return { label, priv, did, vm: `${did}#${did.slice('did:key:'.length)}` };
 };
 const K = {};
-for (const l of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'R', 'O', 'Sadm', 'jane', 'jane2', 'ken', 'ken2', 'sam', 'lee', 'Astaff'])
+for (const l of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'R', 'O', 'Sadm', 'jane', 'jane2', 'ken', 'ken2', 'sam', 'lee', 'Astaff', 'mal'])
   K[l] = keyOf(l);
 
 // Person ids and the organisation's id: fixed 16-byte values.
@@ -281,7 +281,7 @@ const push = (name, h, expect, extra = {}) => {
         holes: (expect.checkpoints?.holes ?? []).map(L).sort(),
         mismatches: (expect.checkpoints?.mismatches ?? []).map((m) => ({ checkpoint: L(m.checkpoint), key: K[m.key].did })),
       },
-      continues: (expect.continues ?? []).map((c) => ({ head: L(c.head), continues: c.continues })),
+      continues: (expect.continues ?? []).map((c) => ({ head: L(c.head), continues: c.continues, ...(c.why ? { why: c.why } : {}) })),
       setAside: byLabel(expect.setAside).sort((a, b) => (a.id < b.id ? -1 : 1)),
     },
   });
@@ -621,7 +621,7 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
     charters: ok('C1'),
     enrolments: ok('enrolJane', 'enrolKen'),
     signoffs: [counts('s1'), counts('s2'), counts('s4'), counts('s5a'), counts('s5b'), counts('s6')],
-    keys: [{ key: 'jane', missing: [3], forks: [5], breaks: [6] }],
+    keys: [{ key: 'jane', missing: [[3, 3]], forks: [5], breaks: [6] }],
   });
 }
 
@@ -700,7 +700,7 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
     charters: ok('C1'),
     enrolments: ok('enrolJane', 'enrolKen'),
     signoffs: [counts('j1'), counts('j2'), counts('k1'), counts('j3'), counts('k2'), counts('review')],
-    keys: [{ key: 'jane', missing: [4] }, { key: 'ken' }],
+    keys: [{ key: 'jane', missing: [[4, 4]] }, { key: 'ken' }],
     checkpoints: {
       list: [...ok('CP1', 'CP2a', 'CP2b', 'CP3'), { id: 'CPstaff', valid: false, findings: ['not-allowed'] }],
       heads: ['CP3'],
@@ -710,8 +710,8 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
     continues: [
       { head: 'CP1', continues: true },
       { head: 'CP3', continues: true },
-      { head: 'CPstaff', continues: false },
-      { head: R(0x99), continues: false },
+      { head: 'CPstaff', continues: false, why: 'not-allowed' },
+      { head: R(0x99), continues: false, why: 'not-held' },
     ],
   }, { keptHeads: ['CP1', 'CP3', 'CPstaff', R(0x99)] });
 }
@@ -1113,6 +1113,285 @@ const soleCharter = (o = {}) => charter({ admins: admins(['sam', 'Sadm']), thres
   });
 }
 
+// ---- third review ----------------------------------------------------------------------------
+const C2of = (prev, o, keys) =>
+  charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, version: (prev.credentialSubject.version ?? 1) + 1, previous: idOf(prev), ...o }, keys, prev);
+
+// 40 (N1) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c1 = usual(h);
+  const c2 = h.add('C2', C2of(c1, { idleMinutes: 10 }, ['A', 'B']), { batch: z(T0 + D) });
+  h.add('C3', C2of(c2, { idleMinutes: 5 }, ['A', 'B']), { batch: z(T0 + D) });
+  push('two charter changes in the same second cannot follow one another: the second is charter-not-in-force', h, {
+    charters: [...ok('C1', 'C2'), { id: 'C3', valid: false, findings: ['charter-not-in-force'] }],
+    enrolments: ok('enrolJane', 'enrolKen'),
+  });
+}
+
+// 41 (N2) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c1 = usual(h);
+  const t = T0 + D;
+  const a = C2of(c1, { idleMinutes: 10 }, ['A', 'B']);
+  const b = C2of(c1, { idleMinutes: 11, admins: admins(['A', 'A'], ['B', 'B']) }, ['A', 'B']);
+  const [win, lose] = idOf(a) < idOf(b) ? [a, b] : [b, a];
+  h.add('C2win', win, pin(t));
+  h.add('C2lose', lose, pin(t));
+  h.add('enrolLeeWin', enrol(win, 'lee', 'lee', ['reviewed'], t, ['lee', 'A', 'B']), pin(t));
+  h.add('enrolLeeLose', enrol(lose, 'lee', 'lee', ['approved'], t, ['lee', 'A', 'B']), pin(t + 1));
+  h.add('C3onLoser', C2of(lose, {}, ['A', 'B']), pin(t + 10));
+  h.signoff('jmade', c1, 'jane', 'jane', 'made', R(1), at(t));
+  push('a fork in one second: the lower id is in force; an enrolment or extension naming the other is charter-not-in-force', h, {
+    charters: [...ok('C1'), { id: 'C2win', valid: true, findings: ['fork'] }, { id: 'C2lose', valid: true, findings: ['fork'] }, { id: 'C3onLoser', valid: false, findings: ['charter-not-in-force'] }],
+    enrolments: [...ok('enrolJane', 'enrolKen', 'enrolLeeWin'), { id: 'enrolLeeLose', valid: false, findings: ['charter-not-in-force'] }],
+    signoffs: [counts('jmade')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
+// 42, 43 (N3) ------------------------------------------------------------------------------
+for (const names of ['C1', 'C2']) {
+  const h = history();
+  const c1 = usual(h);
+  const t = T0 + D;
+  const c2 = C2of(c1, { idleMinutes: 10 }, ['A', 'C']);
+  h.add('suspC', keyChange(names === 'C1' ? c1 : c2, 'C', 'C', 'suspend', { reason: 'phone lost' }, t, ['B']), pin(t));
+  h.add('C2', c2, pin(t));
+  push(
+    names === 'C1'
+      ? 'a suspension of an admin in the same second as a charter change that admin signs: the suspension is read first, and the signer does not count'
+      : 'a key change cannot name a charter dated in its own second',
+    h,
+    names === 'C1'
+      ? {
+          charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
+          enrolments: ok('enrolJane', 'enrolKen'),
+          keyChanges: ok('suspC'),
+        }
+      : {
+          charters: ok('C1', 'C2'),
+          enrolments: ok('enrolJane', 'enrolKen'),
+          keyChanges: [{ id: 'suspC', valid: false, findings: ['charter-not-in-force'] }],
+        },
+  );
+}
+
+// 44 (N4) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  h.signoff('skew300', c, 'jane', 'jane', 'made', R(1), { signedAt: T0 + 300, rfc3161: T0 });
+  h.signoff('skew301', c, 'jane', 'jane', 'made', R(2), { signedAt: T0 + 301, rfc3161: T0 });
+  h.signoff('gap3600', c, 'jane', 'jane', 'made', R(3), { signedAt: T0 - 3600, rfc3161: T0 });
+  h.signoff('gap3601', c, 'jane', 'jane', 'made', R(4), { signedAt: T0 - 3601, rfc3161: T0 });
+  h.signoff('ap7d', c, 'ken', 'ken', 'approved', R(3), at(T0 + 7 * D));
+  h.signoff('ap7d1', c, 'ken', 'ken', 'approved', R(4), at(T0 + 7 * D + 1));
+  push('limits at the second: skew 300 s counts, 301 does not; a gap of 3600 s is not flagged, 3601 is; an approval exactly 7 days on is not late, a second more is', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    signoffs: [counts('skew300'), refused('skew301', 'device-after-dated'), counts('gap3600'), counts('gap3601', 'gap'), counts('ap7d'), counts('ap7d1', 'late-approval')],
+    keys: [{ key: 'jane' }, { key: 'ken' }],
+  });
+}
+
+// 45 (N4b) ---------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  const so = (label, subj, minutes, seq, prev) =>
+    h.add(
+      label,
+      signWith(
+        unsecured('signoff', { charter: idOf(c), personId: P.jane, subject: subj, meaning: 'made', signedAt: off(T0 - 5, minutes), timeZone: 'Pacific/Kiritimati', seq, ...(prev ? { prev } : {}) }, orgOfObj(c)),
+        [K.jane],
+      ),
+      pin(T0),
+    );
+  so('plus14', R(1), 14 * 60, 1);
+  so('minus12', R(2), -12 * 60, 2, h.labels.plus14);
+  push('device times at +14:00 and -12:00 are the same instant', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    signoffs: [counts('plus14'), counts('minus12')],
+    keys: [{ key: 'jane' }],
+  });
+}
+
+// 46, 47 (N5) ------------------------------------------------------------------------------
+{
+  const build = () => {
+    const h = history();
+    const cx = h.add('CX', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2 }, ['A', 'B']), pin(T0 - 10 * D));
+    h.add('enrolJaneX', enrol(cx, 'jane', 'jane', ['made'], T0 - 9 * D, ['jane', 'A', 'B']), pin(T0 - 9 * D));
+    const cy = h.add('CY', charter({ admins: admins(['D', 'D'], ['E', 'E']), threshold: 2, idleMinutes: 9 }, ['D', 'E']), pin(T0 - 10 * D));
+    h.add('enrolAasKenY', enrol(cy, 'ken', 'A', ['approved'], T0 - 9 * D, ['A', 'D', 'E'], 'ken'), pin(T0 - 9 * D));
+    h.signoff('madeX', cx, 'jane', 'jane', 'made', R(1), at(T0));
+    h.signoff('approvedY', cy, 'ken', 'A', 'approved', R(1), at(T0 + H));
+    return { h, cx, cy };
+  };
+  const x = build();
+  push("one key in two organisations, read as X: Y's objects are set aside", x.h, {
+    charters: ok('CX'),
+    enrolments: ok('enrolJaneX'),
+    signoffs: [counts('madeX')],
+    keys: [{ key: 'jane' }],
+    setAside: ['CY', 'enrolAasKenY', 'approvedY'].map((id) => ({ id, why: 'other-organisation' })),
+  }, { org: orgOfObj(x.cx) });
+  const y = build();
+  push("the same, read as Y: X's make is not Y's, so Y's approval has no maker", y.h, {
+    charters: ok('CY'),
+    enrolments: ok('enrolAasKenY'),
+    signoffs: [counts('approvedY', 'maker-unknown')],
+    keys: [{ key: 'A' }],
+    setAside: ['CX', 'enrolJaneX', 'madeX'].map((id) => ({ id, why: 'other-organisation' })),
+  }, { org: orgOfObj(y.cy) });
+}
+
+// 48, 49 (N6) ------------------------------------------------------------------------------
+{
+  const build = () => {
+    const h = history();
+    const cx = h.add('CX', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.R.did }, ['A', 'B']), pin(T0 - 10 * D));
+    const cy = h.add('CY', charter({ admins: admins(['D', 'D'], ['E', 'E']), threshold: 2, recovery: K.O.did }, ['D', 'E']), pin(T0 - 10 * D));
+    h.add('YrestartsX', charter({ admins: admins(['D', 'D'], ['E', 'E']), threshold: 2, version: 2, restartOf: idOf(cx) }, ['D', 'E', 'R'], cy), pin(T0));
+    const ry = h.add('Yrestart', charter({ admins: admins(['F', 'F'], ['lee', 'G']), threshold: 2, version: 2, restartOf: idOf(cy), recovery: K.mal.did }, ['F', 'G', 'O'], cy), pin(T0 + H));
+    h.add('XrestartOfY', charter({ admins: admins(['F', 'F'], ['lee', 'G']), threshold: 2, version: 3, restartOf: idOf(ry) }, ['F', 'G', 'mal'], cx), pin(T0 + 2 * H));
+    return { h, cx, cy };
+  };
+  const x = build();
+  push('restarts that cross organisations, read as X', x.h, {
+    charters: [...ok('CX'), { id: 'XrestartOfY', valid: false, findings: ['unknown-previous'] }],
+    setAside: ['CY', 'YrestartsX', 'Yrestart'].map((id) => ({ id, why: 'other-organisation' })),
+  }, { org: orgOfObj(x.cx) });
+  const y = build();
+  push('the same, read as Y', y.h, {
+    charters: [...ok('CY'), { id: 'YrestartsX', valid: false, findings: ['unknown-previous'] }, { id: 'Yrestart', valid: true, findings: ['restarted'] }],
+    setAside: ['CX', 'XrestartOfY'].map((id) => ({ id, why: 'other-organisation' })),
+  }, { org: orgOfObj(y.cy) });
+}
+
+// 50 (N7) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  h.add('suspA', keyChange(c, 'A', 'A', 'suspend', { reason: 'phone lost' }, T0 - 9.8 * D, ['B']), pin(T0 - 9.8 * D));
+  h.add('enrolJaneAsLee', enrol(c, 'lee', 'jane', ['made'], T0 - 9.5 * D, ['jane', 'A', 'B'], 'lee'), pin(T0 - 9.5 * D));
+  h.add('enrolJaneAsJane', enrol(c, 'jane', 'jane', ['made'], T0 - 9 * D, ['jane', 'B', 'C']), pin(T0 - 8.9 * D));
+  h.add('enrolJane2', enrol(c, 'jane', 'jane2', ['approved', 'reviewed'], T0 - 9 * D, ['jane2', 'B', 'C']), pin(T0 - 8.8 * D));
+  h.signoff('made', c, 'jane', 'jane', 'made', R(1), at(T0));
+  h.signoff('approved', c, 'jane', 'jane2', 'approved', R(1), at(T0 + H));
+  push("an invalid enrolment of the maker's key to someone else does not hide the real maker", h, {
+    charters: ok('C1'),
+    enrolments: [
+      { id: 'enrolJane', valid: false, findings: ['too-few-admins'] },
+      { id: 'enrolKen', valid: false, findings: ['too-few-admins'] },
+      { id: 'enrolJaneAsLee', valid: false, findings: ['too-few-admins'] },
+      ...ok('enrolJaneAsJane', 'enrolJane2'),
+    ],
+    keyChanges: ok('suspA'),
+    signoffs: [counts('made'), refused('approved', 'self-approval')],
+    keys: [{ key: 'jane' }, { key: 'jane2' }],
+  });
+}
+
+// 51 (N7b) ---------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  h.add('enrolJane2', enrol(c, 'jane', 'jane2', ['approved'], T0 - 9 * D, ['jane2', 'B', 'C']), pin(T0 - 8 * D));
+  h.signoff('made', c, 'jane', 'jane', 'made', R(1), at(T0));
+  h.signoff('approved', c, 'jane', 'jane2', 'approved', R(1), at(T0 + H));
+  h.signoff('approvedAsKen', c, 'ken', 'jane2', 'approved', R(1), at(T0 + 2 * H));
+  push('one person, two keys, approves their own make with the second; claiming another id does not help', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen', 'enrolJane2'),
+    signoffs: [counts('made'), refused('approved', 'self-approval'), refused('approvedAsKen', 'not-enrolled')],
+    keys: [{ key: 'jane' }, { key: 'jane2' }],
+  });
+}
+
+// 52, 53 (N8) ------------------------------------------------------------------------------
+for (const retro of [false, true]) {
+  const h = history();
+  const c = usual(h);
+  const cp = (label, prev, key, t) =>
+    h.add(label, signWith(unsecured('checkpoint', { charter: idOf(c), keys: [], previous: prev.map((l) => h.labels[l]).sort(), signedAt: local(t - 5), timeZone: TZ }, orgOfObj(c)), [K[key]]), pin(t));
+  cp('cp0', [], 'A', T0);
+  cp('cpA', ['cp0'], 'A', T0 + D);
+  cp('cpB', ['cp0'], 'B', T0 + D + 60);
+  cp('cpC', ['cpB'], 'B', T0 + 2 * D);
+  if (retro) h.add('suspAretro', keyChange(c, 'A', 'A', 'suspend', { reason: 'compromised', compromisedFrom: z(T0 + 12 * H) }, T0 + 3 * D, ['B']), pin(T0 + 3 * D));
+  push(
+    retro
+      ? "a kept head taken back by a suspension from a past date: it no longer continues, and the report says why"
+      : 'a fork of checkpoints where a later one names only one side: both heads, and the kept head continues',
+    h,
+    {
+      charters: ok('C1'),
+      enrolments: ok('enrolJane', 'enrolKen'),
+      ...(retro ? { keyChanges: [{ id: 'suspAretro', valid: true, findings: ['retroactive'] }] } : {}),
+      checkpoints: retro
+        ? { list: [...ok('cp0', 'cpB', 'cpC'), { id: 'cpA', valid: false, findings: ['signer-suspended'] }], heads: ['cpC'] }
+        : { list: ok('cp0', 'cpA', 'cpB', 'cpC'), heads: ['cpA', 'cpC'] },
+      continues: [retro ? { head: 'cpA', continues: false, why: 'signer-suspended' } : { head: 'cpA', continues: true }],
+    },
+    { keptHeads: ['cpA'] },
+  );
+}
+
+// 54 (N9) ----------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  h.add('enrolAstaff', enrol(c, 'A', 'Astaff', ['reviewed'], T0 - 9 * D, ['Astaff', 'B', 'C'], 'Astaff'), pin(T0 - 9 * D));
+  h.add('suspAbyOwnStaffKey', keyChange(c, 'A', 'A', 'suspend', { reason: 'admin phone lost' }, T0, ['Astaff']), pin(T0));
+  push('a person may suspend their own admin key from their own staff key', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen', 'enrolAstaff'),
+    keyChanges: ok('suspAbyOwnStaffKey'),
+  });
+}
+
+// 55 (N10) ---------------------------------------------------------------------------------
+{
+  const h = history();
+  const c1 = usual(h);
+  const c2 = h.add('C2', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'jane']), threshold: 2, version: 2, previous: idOf(c1) }, ['A', 'B', 'jane'], c1), pin(T0 - 5 * D));
+  h.add('enrolLee', enrol(c2, 'lee', 'lee', ['reviewed'], T0 - 4 * D, ['lee', 'jane', 'A']), pin(T0 - 4 * D));
+  push("a charter that lists Jane's staff key as another person's admin key is reported, and that key does not count as an admin", h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: [...ok('enrolJane', 'enrolKen'), { id: 'enrolLee', valid: false, findings: ['too-few-admins'] }],
+  });
+}
+
+// 56 (N11) ---------------------------------------------------------------------------------
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 3, outwardKey: K.A.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('restartByA', charter({ admins: admins(['A', 'mal']), threshold: 1, version: 2, restartOf: idOf(c1) }, ['A', 'mal'], c1), pin(T0));
+  push('an outward key that is also an admin key is refused, so one admin of three cannot restart alone', h, {
+    charters: [{ id: 'restartByA', valid: false, findings: ['unknown-previous'] }],
+    setAside: [{ id: 'C1', why: 'form' }],
+  });
+}
+
+// 57 ---------------------------------------------------------------------------------------
+{
+  const h = history();
+  const c = usual(h);
+  h.signoff('huge', c, 'jane', 'jane', 'made', R(1), { ...at(T0), seq: 2 ** 32, prev: R(2) });
+  h.add('cpHuge', signWith(unsecured('checkpoint', { charter: idOf(c), keys: [{ key: K.mal.did, seq: 2 ** 32, last: R(3) }], previous: [], signedAt: local(T0 + H - 5), timeZone: TZ }, orgOfObj(c)), [K.A]), pin(T0 + H));
+  push('a counter at 2^32: the missing numbers are one range, never listed one by one', h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolJane', 'enrolKen'),
+    signoffs: [counts('huge')],
+    keys: [{ key: 'jane', missing: [[1, 2 ** 32 - 1]] }, { key: 'mal', missing: [[1, 2 ** 32]] }],
+    checkpoints: { list: ok('cpHuge'), heads: ['cpHuge'] },
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
@@ -1205,6 +1484,9 @@ const refusals = [
   ['enrolment: a person id in capitals', withSubject(en, { personId: P.jane.toUpperCase() }, EN)],
   ['enrolment: a person id with a full-width digit', withSubject(en, { personId: '\uFF10' + '0'.repeat(31) }, EN)],
   ['enrolment: identityCheck not in NFC', withSubject(en, { identityCheck: 'Pass seen by Jose\u0301' }, EN)],
+  ['seq above 2^32', withSubject(so, { seq: 2 ** 32 + 1, prev: R(9) })],
+  ['checkpoint: seq above 2^32', withSubject(cpb, { keys: [{ ...cpb.credentialSubject.keys[0], seq: 2 ** 32 + 1 }] }, ['A'])],
+  ['charter: the outward key is an admin key', withSubject(ch, { outwardKey: K.A.did }, CH)],
   ['key change: a change that is not suspend or reinstate', withSubject(kc, { change: 'revoke' }, ['A'])],
   ['key change: no reason', withSubject(kc, { reason: undefined }, ['A'])],
   ['checkpoint: seq 0', withSubject(cpb, { keys: [{ ...cpb.credentialSubject.keys[0], seq: 0 }] }, ['A'])],
