@@ -1,0 +1,80 @@
+// Named sign-offs (SPEC 11.13, a draft): the vectors file is what its generator makes, and the
+// generator's signatures check with node:crypto on their own. No implementation in this package
+// offers sign-offs yet; the VeilCore web application runs the vectors.
+// SPDX-License-Identifier: Apache-2.0
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash, createPublicKey, verify } from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const here = (p) => new URL(p, import.meta.url);
+const committed = readFileSync(here('../conformance/signoffs-v1.json'), 'utf8');
+const V = JSON.parse(committed);
+
+test('the generator makes the committed file, byte for byte', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'signoffs-'));
+  try {
+    const out = join(dir, 'signoffs-v1.json');
+    execFileSync(process.execPath, [here('../conformance/signoffs-vectors.mjs').pathname], { env: { ...process.env, SIGNOFFS_OUT: out } });
+    assert.equal(readFileSync(out, 'utf8'), committed);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// eddsa-jcs-2022 checked again here with a second, smaller JCS and base58 decoder.
+const jcs = (v) =>
+  v === null || typeof v !== 'object'
+    ? JSON.stringify(v)
+    : Array.isArray(v)
+      ? `[${v.map(jcs).join(',')}]`
+      : `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${jcs(v[k])}`).join(',')}}`;
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const unb58 = (s) => {
+  let n = 0n;
+  for (const c of s) n = n * 58n + BigInt(B58.indexOf(c));
+  let h = n.toString(16);
+  if (h.length % 2) h = `0${h}`;
+  const lead = s.match(/^1*/)[0].length;
+  return Buffer.concat([Buffer.alloc(lead), Buffer.from(n === 0n ? '' : h, 'hex')]);
+};
+const sha = (s) => createHash('sha256').update(s, 'utf8').digest();
+const proofsVerify = (obj) =>
+  obj.proof.every((p) => {
+    const { proof, ...doc } = obj;
+    const { proofValue, ...options } = p;
+    const did = p.verificationMethod.split('#')[0];
+    const raw = unb58(did.slice('did:key:z'.length)).subarray(2);
+    const key = createPublicKey({ key: { kty: 'OKP', crv: 'Ed25519', x: raw.toString('base64url') }, format: 'jwk' });
+    return verify(null, Buffer.concat([sha(jcs(options)), sha(jcs(doc))]), key, unb58(proofValue.slice(1)));
+  });
+
+test('every object of correct form has the id and proofs the text says', () => {
+  for (const { object, id } of V.objects) {
+    assert.equal(createHash('sha256').update(jcs(object), 'utf8').digest('hex'), id);
+    assert.ok(proofsVerify(object));
+  }
+});
+
+test('in the histories, only the sign-offs the report calls bad-signature fail to verify', () => {
+  let bad = 0;
+  for (const h of V.histories) {
+    const badIds = new Set(h.expect.signoffs.filter((s) => s.findings.includes('bad-signature')).map((s) => s.id));
+    for (const o of h.input.objects) {
+      const id = createHash('sha256').update(jcs(o), 'utf8').digest('hex');
+      assert.equal(proofsVerify(o), !badIds.has(id), `${h.name}: ${o.type[1]} ${id}`);
+      if (badIds.has(id)) bad += 1;
+    }
+  }
+  assert.equal(bad, 1);
+});
+
+test('the counts SPEC 11.13 states', () => {
+  assert.equal(V.nameCommits.length, 6);
+  assert.equal(V.objects.length, 5);
+  assert.equal(V.refusals.length, 53);
+  assert.equal(V.histories.length, 21);
+});

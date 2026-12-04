@@ -4,6 +4,20 @@ Versions before 0.16.0 are described in their commit messages and on npm.
 
 ## Unreleased
 
+- **SPEC 11.13, a draft: named sign-offs.** How an organisation records which of its people
+  made, reviewed, approved, sent back, read, corrected or removed a record, so its records can be
+  used under good-practice documentation rules (EU GACP Rev. 1, EU GMP Annex 11, 21 CFR Part 11
+  as a reference): a charter (admins, k of n counted by person, a recovery key, restarts shown as
+  breaks), enrolment of each person's key under a fixed person id, suspension (one admin, at
+  once, marked suspect after the fact when set in the past) and reinstatement (k admins),
+  sign-offs with fixed meanings, dates that lead with the timestamp authority's time and always
+  show the gap from the device clock, checkpoints and the head an auditor keeps, and exactly what
+  a verifier reports. W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
+  contract. New vectors, `conformance/signoffs-v1.json` (85: 6 name commitments, 5 objects,
+  53 refusals, 21 histories), made from the text by `conformance/signoffs-vectors.mjs` with
+  `node:crypto` alone, the reports written out by hand; a test checks the file is what the
+  generator makes and that its signatures check on their own. No implementation in this package
+  offers sign-offs yet; the VeilCore web application runs the vectors.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`
   gave a commitment found with no contract address the date and name of the first pinned
   contract on the network, a default contract that rule 5 forbids. It is now refused as

@@ -2,7 +2,7 @@
 
 **A specification for evidence of prior possession of plant and animal genetic material**
 
-Version 0.1 - August 2026, revised 3 November 2026 (section 3.6.1: a record that names its own key; sections 11.8, 11.9 and 11.11, final: animal, strain and document records; section 11.10, a draft: deal records; section 11.12, a draft: laboratory results version 2; section 9.2.1, 23 November 2026: the contracts that publish VeilCore's batch roots; section 9.4, 24 November 2026: checking against several contracts; the record format version is unchanged)
+Version 0.1 - August 2026, revised 3 November 2026 (section 3.6.1: a record that names its own key; sections 11.8, 11.9 and 11.11, final: animal, strain and document records; section 11.10, a draft: deal records; section 11.12, a draft: laboratory results version 2; section 9.2.1, 23 November 2026: the contracts that publish VeilCore's batch roots; section 9.4, 24 November 2026: checking against several contracts; section 11.13, a draft, 3 December 2026: named sign-offs; the record format version is unchanged)
 
 ---
 
@@ -625,7 +625,7 @@ A conformance profile covering party conduct is not defined here (section 12).
 
 An implementation is conformant if it reproduces the published test vectors exactly.
 
-Vectors cover canonicalisation - key ordering, omitted versus null, array order preservation, NFC normalisation, nested sorting, numeric and boolean forms - commitment computation across a range of record shapes, including the requirement that changing the anchor does not change the commitment, and inclusion proofs across batch sizes chosen so that an implementation which duplicates an odd node rather than promoting it will disagree. Field-set vectors (section 4.5) cover schema ids, slot values including the number 0 against an absent value, NFC text, salts, set roots and openings, with refusals for every validation rule and for field-set records missing their bindings. Together these are the 100 record-format vectors. One further vector (`pairings`) gives the binding of section 3.7 for fixed inputs; it is not part of the record format, and an implementation that does not offer ledger pairings may leave it out and say so. Twenty further vectors (`keyBoundKeys`, `keyBoundRecords`, `keyBoundChecks`, `keyBoundRefusals`) cover section 3.6.1: a key, its salt and its binding from a record secret, record fingerprints old and new, whether a key matches a record, and refusals of a malformed `keyBinding`. They are copied unchanged from `key-bound-v1.json`, published with the VeilCore web application and checked there and by the VeilCore registry, so the implementations are tested against values none of them computed. They are not part of the envelope format either; an implementation that does not read key-bound fingerprints may leave them out and say so. Thirty more (`animalRecords`, `animalRefusals`) cover the animal profile of section 11.8: five records whose fingerprints are computed exactly as any record's, and twenty-five sets of fields the profile refuses. They are copied unchanged from `animal-individual-v1.json`, published with the VeilCore web application. They test a profile, not the record format; an implementation that does not check the animal profile runs the records and leaves the refusals out (`--without-animal-profile`), and says so. Thirty more (`strainRecords`, `strainRefusals`) do the same for the strain profile of section 11.9, copied unchanged from `strain-v1.json` (`--without-strain-profile`). Thirty-six more (`documentRecords`, `documentRefusals`) do the same for the document profile of section 11.11, copied unchanged from `document-v1.json` (`--without-document-profile`). Forty-one more (`profileForms`, from `profile-forms-v1.json`) test the form of a `recordId` and what counts as white space (section 11.8) in the three profiles: 29 document records, and six each for animals and strains, which an implementation run without that profile's check leaves out and says so. One hundred and eighty-four more (`labStatements`, `labStatementRefusals`, `labBindings`, `markSeals`, `markRefusals`, `labNameBindings`, `labNameBindingRefusals`, `labViabilityPairs`) cover laboratory results version 2 (section 11.12), copied from `lab-result-v2.json`; an implementation that does not offer them leaves them out (`--without-lab-results`) and says so. Fifty more (`contractChoices`, `contractTransactions`, `contractDates`) cover section 9.4, from `pinned-contracts-v1.json`: which pinned contract a check reads, including a contract whose own state claims a version or a predecessor it is not pinned as, which one a transaction is decoded by, including an address in capitals and a transaction that does not call the contract its record names, the same commitment on two contracts, and a sighting of a commitment that names no contract, which gives no date (`no-contract-named`) rather than any pinned contract's. Their addresses are made up for the fixture. They are not the record format. Only `conformance/run.mjs` runs them, not the standard-input runner; an implementation that does not offer the three functions they call fails them, it does not skip them. Two requirements of section 9.4 have no vectors yet: refusing a contract state that matches none of its listed key states, and choosing the decoder by the ledger era of a transaction's bytes.
+Vectors cover canonicalisation - key ordering, omitted versus null, array order preservation, NFC normalisation, nested sorting, numeric and boolean forms - commitment computation across a range of record shapes, including the requirement that changing the anchor does not change the commitment, and inclusion proofs across batch sizes chosen so that an implementation which duplicates an odd node rather than promoting it will disagree. Field-set vectors (section 4.5) cover schema ids, slot values including the number 0 against an absent value, NFC text, salts, set roots and openings, with refusals for every validation rule and for field-set records missing their bindings. Together these are the 100 record-format vectors. One further vector (`pairings`) gives the binding of section 3.7 for fixed inputs; it is not part of the record format, and an implementation that does not offer ledger pairings may leave it out and say so. Twenty further vectors (`keyBoundKeys`, `keyBoundRecords`, `keyBoundChecks`, `keyBoundRefusals`) cover section 3.6.1: a key, its salt and its binding from a record secret, record fingerprints old and new, whether a key matches a record, and refusals of a malformed `keyBinding`. They are copied unchanged from `key-bound-v1.json`, published with the VeilCore web application and checked there and by the VeilCore registry, so the implementations are tested against values none of them computed. They are not part of the envelope format either; an implementation that does not read key-bound fingerprints may leave them out and say so. Thirty more (`animalRecords`, `animalRefusals`) cover the animal profile of section 11.8: five records whose fingerprints are computed exactly as any record's, and twenty-five sets of fields the profile refuses. They are copied unchanged from `animal-individual-v1.json`, published with the VeilCore web application. They test a profile, not the record format; an implementation that does not check the animal profile runs the records and leaves the refusals out (`--without-animal-profile`), and says so. Thirty more (`strainRecords`, `strainRefusals`) do the same for the strain profile of section 11.9, copied unchanged from `strain-v1.json` (`--without-strain-profile`). Thirty-six more (`documentRecords`, `documentRefusals`) do the same for the document profile of section 11.11, copied unchanged from `document-v1.json` (`--without-document-profile`). Forty-one more (`profileForms`, from `profile-forms-v1.json`) test the form of a `recordId` and what counts as white space (section 11.8) in the three profiles: 29 document records, and six each for animals and strains, which an implementation run without that profile's check leaves out and says so. One hundred and eighty-four more (`labStatements`, `labStatementRefusals`, `labBindings`, `markSeals`, `markRefusals`, `labNameBindings`, `labNameBindingRefusals`, `labViabilityPairs`) cover laboratory results version 2 (section 11.12), copied from `lab-result-v2.json`; an implementation that does not offer them leaves them out (`--without-lab-results`) and says so. Fifty more (`contractChoices`, `contractTransactions`, `contractDates`) cover section 9.4, from `pinned-contracts-v1.json`: which pinned contract a check reads, including a contract whose own state claims a version or a predecessor it is not pinned as, which one a transaction is decoded by, including an address in capitals and a transaction that does not call the contract its record names, the same commitment on two contracts, and a sighting of a commitment that names no contract, which gives no date (`no-contract-named`) rather than any pinned contract's. Their addresses are made up for the fixture. They are not the record format. Only `conformance/run.mjs` runs them, not the standard-input runner; an implementation that does not offer the three functions they call fails them, it does not skip them. Two requirements of section 9.4 have no vectors yet: refusing a contract state that matches none of its listed key states, and choosing the decoder by the ledger era of a transaction's bytes. Eighty-five more (`nameCommits`, `objects`, `refusals`, `histories`, from `signoffs-v1.json`) cover the named sign-offs of section 11.13, a draft; they are made from the text with `node:crypto` alone, the reports written out by hand, and no implementation in this package offers sign-offs yet, so only the VeilCore web application runs them. They are not the record format.
 
 **Conformance is demonstrated, not asserted.** The vector set and a runner are published with the reference implementation. The runner communicates with an implementation over standard input and output, so implementations in any language can be tested.
 
@@ -1001,11 +1001,220 @@ where `salt` is 32 bytes from a cryptographically secure generator and `sequence
 
 **Vectors.** `conformance/lab-result-v2.json` gives statements and their file entries (28), statements that shall be refused (82), statements bound and not bound to records (39), mark seals and refusals (8), name bindings and refusals (7), and viability pairs that pair and that do not, with the results the verifier holds beside them (20): 184 in all, computed by `conformance/lab-result-vectors.mjs` from this section with `node:crypto` and the canonicaliser only. A vector whose counts are written in a form JSON cannot keep (`12.0`, `1e1`) carries the statement as text, `statementText`, which a runner sends exactly as written. The TypeScript and Python implementations here and the VeilCore web application pass them. They are not part of the record format: an implementation that does not offer laboratory results leaves them out (`--without-lab-results`) and says so.
 
+## 11.13 - Named sign-offs (draft)
+
+**A draft (3 December 2026).** This section defines how an organisation records which of its people made, reviewed, approved, sent back, read, corrected or removed a record, so that its records can be used as evidence under good-practice documentation rules (EU GACP, revision 1, indoor cultivation annex, section 7: documents "prepared, reviewed, approved and distributed" according to SOPs; EU GMP Annex 11 and Chapter 4; 21 CFR Part 11 as a reference list). It adds no envelope field, no commitment algorithm and no contract, and changes no profile: every object below is sealed as an ordinary document record (section 11.11) and dated like any record. The record format version is unchanged. Nothing in this section is implemented by a released application yet; the vectors below are what an implementation is tested against.
+
+**What it is borrowed from.** The signed objects are W3C Verifiable Credentials secured with the `eddsa-jcs-2022` cryptosuite (W3C Data Integrity EdDSA Cryptosuites v1.0: RFC 8785 canonical JSON, Ed25519, keys as `did:key`), so any verifier of that suite checks the signatures without VeilCore. A statement names its subject by digest and says what is asserted about it, the shape of an in-toto statement (subject and predicate). Thresholds count distinct signers, and a new charter is signed under the old one and under itself, as The Update Framework (TUF) does for its root keys. What a signature must carry (the signer's name, the date and time, and the meaning; a link to the record that cannot be copied to another) follows 21 CFR Part 11 sections 11.50 and 11.70 and EU GMP Annex 11. What is not borrowed: Sigstore's sign-in through an outside identity provider, which would make a person hold an account with a large platform, and a public status list (W3C Bitstring Status List), which would show an organisation's headcount and turnover.
+
+### 11.13.1 People, keys and the organisation
+
+**A person id** is 16 bytes from a cryptographically secure generator, written as 32 lowercase hex characters, made when a person is first enrolled and kept for good. A person may have several keys (a phone and a laptop, or a replacement for a lost one); each key's enrolment names the person id. **Every rule in this section counts distinct person ids, never keys**: the admins' threshold, the two-person rule, sole operation. A person with two keys is one person.
+
+**A staff key** is an Ed25519 key, written as a `did:key` (multicodec `0xed01`, base58-btc multibase, `z` prefix), made on the person's own device. An implementation shall keep it only there, wrapped at rest under a key derived from a factor only that person holds: the WebAuthn PRF output of a security key or passkey, or a passphrase through Argon2id. It shall offer a security key, a passkey and a passphrase with equal weight and shall not require any one of them, a biometric, or an account with any platform. A browser that cannot sign with a non-extractable WebCrypto Ed25519 key shall not be used to sign. These requirements fall on an implementation's handling of keys and are not tested by the vectors.
+
+**Names stay with the organisation.** An enrolment carries only
+
+`nameCommit = hex(SHA-256("veilcore:staff-name:v1" || 0x00 || salt || JCS([fullName, staffId])))`
+
+where `salt` is 32 bytes from a cryptographically secure generator, `fullName` and `staffId` are one-line text (below) as the organisation writes them, and `JCS` is the RFC 8785 serialisation, in UTF-8. The **name disclosure** is the JSON array `[salt as 64 lowercase hex characters, fullName, staffId]`, kept in the organisation's own locked records (the pattern of RFC 9901, SD-JWT). A verifier shall show a person's name only beside an enrolment whose `nameCommit` it recomputes from a disclosure it holds, and shall word it as the organisation's statement ("named by the organisation"); nothing in this format checks who a person is. Deleting a person's disclosures leaves every dated object in place and makes that person's sign-offs unlinkable to a name.
+
+### 11.13.2 The objects
+
+Five objects, each a JSON document of this form and no other:
+
+```
+{
+  "@context": ["https://www.w3.org/ns/credentials/v2"],
+  "type": ["VerifiableCredential", <the object's type>],
+  "issuer": "urn:veilcore:org:" + <org>,
+  "credentialSubject": { "format": <the object's format>, ... },
+  "proof": [ <one or more proofs> ]
+}
+```
+
+| Object | `type` | `format` | Signed by |
+| --- | --- | --- | --- |
+| Charter | `VeilCoreCharter` | `veilcore/charter/v1` | Admins (11.13.3) |
+| Enrolment | `VeilCoreStaffEnrolment` | `veilcore/staff-enrolment/v1` | The enrolled key and admins (11.13.4) |
+| Key change | `VeilCoreKeyChange` | `veilcore/key-change/v1` | One admin or the person, or admins (11.13.5) |
+| Sign-off | `VeilCoreSignoff` | `veilcore/signoff/v1` | One staff key (11.13.6) |
+| Checkpoint | `VeilCoreCheckpoint` | `veilcore/checkpoint/v1` | One admin key (11.13.8) |
+
+`org` is the organisation's id: 16 bytes from a cryptographically secure generator, 32 lowercase hex characters, made with its first charter and never changed. The issuer is the organisation; who spoke for it is in the proofs.
+
+**Proofs.** `proof` is always an array (a W3C proof set), sorted by `verificationMethod` in ascending code-unit order, with no verification method twice; a sign-off's holds exactly one proof. Each proof is exactly `{ "type": "DataIntegrityProof", "cryptosuite": "eddsa-jcs-2022", "verificationMethod": <did>#<the did's own multibase key>, "proofPurpose": "assertionMethod", "@context": <the document's @context>, "proofValue": "z" + base58-btc of the 64-byte signature }`, made and checked as the cryptosuite says (its sections 3.3.1 and 3.3.2: SHA-256 of the canonical proof options without `proofValue`, then SHA-256 of the canonical document without `proof`, signed with Ed25519). Each proof in the set signs the document without any proof, independently; none names another (`previousProof` is not used). A proof shall carry no other member (no `created`, `expires`, `domain`, `challenge`, `nonce` or `id`): the time a person signed is `signedAt`, inside the signed document. A signature shall be refused unless it verifies under RFC 8032's strict rules (canonical encodings; the cofactorless check).
+
+**The id of an object** is `hex(SHA-256(JCS(object)))` over the whole object, its proofs included. Objects name one another by id. A record's own fingerprint (section 3.6.1) is its proof code, and a sign-off names a record by that.
+
+**Form.** Every string in an object shall be in Unicode Normalisation Form C; one that is not shall be refused, not normalised, because JCS does not normalise and two spellings would be two objects. One-line text is at most 200 characters (a reason, at most 500), not empty, with no control character, no format character (Unicode category Cf) and no white space (section 11.8) at either end. An id, a proof code and a `last` are 64 lowercase hex characters; an `org` and a `personId` are 32. A time is RFC 3339 with seconds and no fraction, `YYYY-MM-DDTHH:MM:SS` then `Z` or `+HH:MM` or `-HH:MM`, a real date and time. `timeZone` is the signer's IANA time zone name as the device reports it (`Europe/Berlin`, `America/Argentina/Buenos_Aires`, `UTC`): 1 to 64 characters of letters, digits, `_`, `+`, `-` and `/`, starting with a letter. A verifier shows it beside the time and does not check it against the offset. Whole numbers are JSON numbers with no fraction. An object with a member this section does not name, or without one it requires, shall be refused.
+
+**Sealing.** Each object is sealed as a document record (section 11.11) of type `other` whose `files` holds exactly one entry named `veilcore-signoff.json`, with the SHA-256 and size of the object's canonical bytes, proofs included, so that the fingerprint that is dated covers the signature bytes. That is what keeps a sign-off standing if Ed25519 is ever broken: one dated before the break was made by the key's holder (section 9). A record that seals such an object should name no person in its `title` or `notes`.
+
+### 11.13.3 The charter
+
+The charter says who speaks for the organisation and the limits its records are read by. `credentialSubject`:
+
+| Field | What it holds |
+| --- | --- |
+| `format` | `veilcore/charter/v1` |
+| `org` | The organisation's id; the same as the issuer's |
+| `version` | A whole number from 1 |
+| `previous` | The id of the charter this one replaces, of version `version - 1`. Absent for version 1 and for a restart |
+| `restartOf` | Only for a restart (below): the id of the last charter the organisation can no longer change |
+| `admins` | 1 to 20 `{ personId, key }`, sorted by `key`, no key twice. A person may be listed with several keys |
+| `threshold` | How many distinct admin person ids must sign: a whole number from 1 to the number of distinct person ids in `admins` |
+| `recovery` | Optional. A key kept offline (printed, or on a security key in a safe), not among `admins`. It counts as one admin when this charter is replaced, and for nothing else |
+| `soleOperator` | `true` or `false`. `true` only when `admins` names exactly one person id |
+| `unlock` | `standard` (each signature after the first in a session asks for one factor again) or `strict` (each asks for the device and the passphrase) |
+| `idleMinutes` | 1 to 480: when an unlocked key is dropped. A person cannot lengthen it |
+| `gapLimitSeconds` | 60 to 604800: the gap between the device's time and the dated time above which a verifier flags it (11.13.7). Default 3600 |
+| `approvalLimitDays` | 1 to 365: an approval dated more than this many days after its record is flagged. Default 7 |
+| `reviewBeforeApproval` | `true` or `false`: an approval with no review dated before it is flagged |
+| `outwardKey` | Optional. A key the organisation is known by outside (a laboratory key, or a key listed on its website, sections 7 and 11.5) |
+
+**A charter is valid when:**
+
+- version 1, with neither `previous` nor `restartOf`: its proofs are by keys in its own `admins`, from at least `threshold` distinct person ids;
+- a later version, with `previous`: `previous` is a valid charter of the same `org` whose `version` is one less; its proofs are by keys in either charter's `admins` or the previous charter's `recovery`; at least the previous charter's `threshold` of the previous charter's distinct admin person ids sign it, the previous `recovery` counting as one more; and at least its own `threshold` of its own distinct admin person ids sign it (TUF's rule: the old admins agree, and the new ones show they hold their keys);
+- a restart, with `restartOf` and no `previous`: `restartOf` is a valid charter of the same `org` with a lower `version`; its proofs are by keys in its own `admins`, or by the `outwardKey` of the charter it restarts; at least its own `threshold` of its own distinct admin person ids sign it; and, when the charter it restarts has an `outwardKey`, that key signs it too.
+
+A proof by any other key makes the charter invalid. **A restart is allowed and is always shown as a break**: "this organisation restarted its charter; the new one was not signed by the old admins". An `outwardKey` carries the organisation's identity across it. Two valid charters naming the same `previous` are a fork, and both are reported as one. A charter with one admin person is valid and is reported as such.
+
+**The charter in force at a time** is the valid charter of the organisation with the highest `version` whose dated time (11.13.7) is at or before that time; between two of the same version, the later dated, then the lower id. Rules about a sign-off are read under the charter in force at the sign-off's dated time, never under one dated after it: turning sole operation on or off is not retroactive.
+
+### 11.13.4 Enrolment
+
+`credentialSubject`:
+
+| Field | What it holds |
+| --- | --- |
+| `format` | `veilcore/staff-enrolment/v1` |
+| `charter` | The id of the charter it is made under |
+| `personId` | The person's id: a new one, or theirs already for a second or replacement key |
+| `staffKey` | The key enrolled, a `did:key` |
+| `roles` | 1 to 7 of `made`, `reviewed`, `approved`, `rejected`, `acknowledged`, `history-reviewed`, `access-reviewed`, sorted, none twice: what the key may sign |
+| `validFrom` | When the key starts counting (a time) |
+| `nameCommit` | As 11.13.1 |
+| `identityCheck` | One line: how the admins checked who the person is ("passport seen") |
+
+**An enrolment is valid when** its `charter` is a valid charter of the same `org`; one of its proofs is by `staffKey`, so the person signs the final enrolment, roles and all, and an admin cannot reuse their proof for other roles; every other proof is by a key in that charter's `admins`; and those proofs come from at least the charter's `threshold` distinct admin person ids **other than `personId`**, unless `personId` is the charter's only admin person (a one-admin organisation, which is reported as one). A key enrolled to one person id cannot be enrolled to another: of two valid enrolments of one key naming different person ids, the earlier dated stands and the later is invalid. A later valid enrolment of the same key to the same person replaces its roles and `validFrom` from its own dated time.
+
+**"Keys enrolled in your name."** An implementation shall show each person every key enrolled to their person id, and warn when one is not on any of their devices. That is the defence against admins enrolling a key in someone's name; this format cannot prevent it.
+
+### 11.13.5 Suspending and reinstating a key
+
+`credentialSubject`: `format` (`veilcore/key-change/v1`), `charter`, `personId`, `staffKey`, `change` (`suspend` or `reinstate`), for `suspend` optionally `validUntil` and `compromisedFrom` (times), `reason` (one line, required), `signedAt`, `timeZone`. A `reinstate` carries neither `validUntil` nor `compromisedFrom`.
+
+- **Suspending is fast.** A `suspend` is valid when `staffKey` has a valid enrolment to `personId` and each of its proofs is by a key in the named charter's `admins` or by a key enrolled to `personId` (the person suspends their own lost phone from their laptop). One proof is enough. A key is not recovered; a new one is enrolled under the same person id.
+- **Reinstating needs the threshold.** A `reinstate` is valid when every proof is by a key in the named charter's `admins`, from at least its `threshold` distinct admin person ids other than `personId` (unless `personId` is the charter's only admin person).
+
+A suspension takes effect from `E`, the earliest of its own dated time, `validUntil` and `compromisedFrom`. **A sign-off dated at or after `E`** does not count until a valid reinstatement of that key dated after the suspension and before the sign-off. A sign-off dated at or after `E` but before the suspension's own dated time is **marked suspect after the fact**, and a verifier shall say so with the suspension's dated time: setting `compromisedFrom` in the past is what it is for, and also how admins could disown an inconvenient approval, so it is always shown. A `validUntil` in the past is read the same way. A suspension whose `E` is before its dated time is reported as retroactive.
+
+### 11.13.6 Sign-offs
+
+`credentialSubject`:
+
+| Field | What it holds |
+| --- | --- |
+| `format` | `veilcore/signoff/v1` |
+| `charter` | The id of a charter of the organisation |
+| `personId` | The signer's person id |
+| `subject` | 64 lowercase hex: what is signed (below) |
+| `meaning` | One code from the table below |
+| `reason` | One line, up to 500 characters. Required for `rejected`, `corrected`, `voided` and `withdrawn`; optional otherwise |
+| `head` | Only for `history-reviewed`, and required there: the ids of the checkpoints the review covered, 1 to 64, sorted, none twice |
+| `signedAt` | The device's time when the person signed, with its UTC offset |
+| `timeZone` | The device's time zone name |
+| `seq` | This key's own counter of sign-offs, from 1, with no gap |
+| `prev` | The id of this key's sign-off numbered `seq - 1`. Absent when `seq` is 1 |
+
+| `meaning` | The signer says | `subject` | Role needed |
+| --- | --- | --- | --- |
+| `made` | I made this record (signed when it is sealed) | The record's proof code | `made` |
+| `reviewed` | I reviewed it | The record's proof code | `reviewed` |
+| `approved` | I approve it | The record's proof code | `approved` |
+| `rejected` | I reviewed it and send it back, for this reason. The record stays; a correction follows | The record's proof code | `rejected` |
+| `acknowledged` | I have read this version (distribution and training) | The proof code of a document record, such as an SOP version | `acknowledged` |
+| `corrected` | I made this correction, for this reason | The correcting record's proof code (section 6) | `made` |
+| `voided` | I removed this record from use, for this reason | The record's proof code | `approved` |
+| `withdrawn` | I withdraw my own earlier sign-off, for this reason | That sign-off's id | none |
+| `history-reviewed` | I reviewed the history for a period | The SHA-256 of the history export reviewed | `history-reviewed` |
+| `access-reviewed` | I reviewed who holds keys and access | The SHA-256 of the access list reviewed | `access-reviewed` |
+
+The meaning is a fixed code, never free text, so it reads the same in every language; an implementation shows it in the reader's language, always with the person ("Approved: Ken Ito"), never as a bare badge. **The signature covers the subject**, which for a record covers every committed field and every file's SHA-256: change one character and it is a new record with no sign-off on it, and a sign-off copied to another record, person or organisation does not verify. In an organisation's records, deleting a record is a `voided` sign-off with a reason; an implementation that offers sign-offs shall not offer deletion there without one.
+
+### 11.13.7 Dates, gaps and order
+
+**The dated time leads.** An object's dated time is the time in the RFC 3161 token over its record's fingerprint (offline.md in the reference application: a timestamp authority's time, in seconds); without one, the time of the batch that anchored it (section 5), which a verifier shall say is a batch time. The Bitcoin date stands behind both. The device's time (`signedAt`) is shown second, as "the device said". A verifier orders, sorts and judges by the dated time; it shall never order by the device's time. An object with neither is **not yet dated** and counts for nothing until it is.
+
+**Gaps are always shown.** The gap is the dated time minus `signedAt`, in seconds, shown on every line. Above the charter's `gapLimitSeconds` it is flagged in neutral words ("dated 3 days 4 hours after the device's time"), with no reason presumed. A `signedAt` more than 300 seconds **after** the dated time is impossible for an honest clock and the sign-off does not count; within 300 seconds it is clock skew and is not flagged.
+
+**Ties go against the sign-off.** A sign-off dated in the same second as a suspension of its key counts as after it; one in the same second as a reinstatement counts as before it; a review in the same second as an approval is not before it.
+
+### 11.13.8 Checkpoints
+
+On the first sign-off of each day an admin's device seals a checkpoint. `credentialSubject`: `format` (`veilcore/checkpoint/v1`), `charter`, `keys` (0 to 1,000 `{ key, seq, last }`, sorted by `key`, no key twice: each staff key's highest counter this device has seen and that sign-off's id), `previous` (0 to 64 checkpoint ids, sorted, none twice: every checkpoint the device has seen that no later one it has seen names), `signedAt`, `timeZone`. It is valid when it has exactly one proof, by a key in the named charter's `admins`.
+
+Two devices that have not synced may each write one; both are valid, and a later one names both (a fork is merged, never chosen between). The **heads** are the valid checkpoints no other valid checkpoint names. A `previous` id the verifier does not hold is a **hole**. A checkpoint entry whose `last` differs from the id of the held sign-off with that key and `seq` is a **mismatch**.
+
+**The auditor keeps a head.** An auditor's pack and every `history-reviewed` sign-off record the heads they covered. At the next audit the auditor checks that the history they are given **continues from** the head they kept: that head is held and is a head or is reachable from a head through `previous`. A head held by someone the organisation does not control is what stops the newest checkpoints and sign-offs being cut away quietly from that point back. What is left uncovered, said plainly: sign-offs made after the last head an outsider holds.
+
+### 11.13.9 What a verifier shall report
+
+A verifier checks every object's form and proofs, then the charters, enrolments and key changes, then each sign-off in the order of its dated time. It lists the sign-offs by dated time, those not yet dated last, then by id. For each it reports whether it **counts** and every finding below that applies, except that it stops at the first of the first five:
+
+| Finding | Counts? | When |
+| --- | --- | --- |
+| `bad-signature` | No | A proof does not verify, or is not by the key it names |
+| `undated` | No | It has no dated time |
+| `unknown-charter` | No | Its `charter` is not a valid charter of the organisation the verifier holds, or no charter is in force at its dated time |
+| `not-enrolled` | No | Its key has no valid enrolment to its `personId` |
+| `before-enrolment` | No | No valid enrolment of its key is dated at or before it: "signed before this person was enrolled" |
+| `before-valid-from` | No | It is dated before the enrolment's `validFrom` |
+| `role-not-held` | No | The enrolment in force does not hold the role its meaning needs |
+| `after-suspension` | No | It is dated at or after a suspension's own dated time, with no reinstatement between |
+| `marked-suspect` | No | It is dated at or after a suspension's `E` and before the suspension's own dated time: "marked suspect after the fact, on {date}" |
+| `device-after-dated` | No | Its `signedAt` is more than 300 seconds after its dated time |
+| `gap` | Yes | The gap is above the charter's `gapLimitSeconds` |
+| `batch-time` | Yes | It is dated by a batch, with no timestamp token |
+
+Then, for a sign-off with none of the findings that do not count:
+
+| Finding | Counts? | When |
+| --- | --- | --- |
+| `bad-withdrawal` | No | A `withdrawn` whose subject the verifier does not hold, or that is not a sign-off by the same person id with none of the findings that do not count, or is itself a `withdrawn` |
+| `withdrawn` | No | A counted `withdrawn` by its signer names it. It stays in the history, as withdrawn |
+| `self-approval` | No | An `approved` whose subject has a `made` by the same person id (one with none of the first ten findings that do not count, withdrawn or not), unless the charter in force has `soleOperator` `true` and exactly one person id has a key enrolled, dated at or before it and not suspended at its dated time |
+| `sole-operator` | Yes | That exception applied: "made and approved by the same person" |
+| `approved-before-review` | Yes | An `approved`, under a charter in force with `reviewBeforeApproval` `true`, with no counted `reviewed` of the same subject dated strictly before it |
+| `late-approval` | Yes | An `approved` dated more than `approvalLimitDays` days after its record: the record's dated time where the verifier has it, otherwise the earliest dated `made` of the subject with none of the first ten findings that do not count |
+| `on-superseded` | Yes | A `reviewed`, `approved` or `acknowledged` whose record had been superseded by a correction (section 6), or had a counted `voided`, at or before its dated time |
+
+Per key, it reports every counter number missing below the highest it has seen (in a sign-off or a checkpoint), every number used by two different sign-offs (a fork), and every sign-off whose `prev` is the id of none of the sign-offs it holds with the number before, when it holds at least one (a break). It counts only sign-offs whose proofs verify. Per charter, enrolment, key change and checkpoint it reports whether it is valid and, when it is not, the first reason that applies, in this order:
+
+- a charter: `bad-signature`, `unknown-previous` (its `previous` or `restartOf` is not a valid charter of the organisation, or `previous` is not one version lower), `unknown-signer` (a proof by a key that may not sign it), `too-few-admins`, `outward-key-missing`;
+- an enrolment: `bad-signature`, `unknown-charter`, `unknown-signer`, `staff-key-did-not-sign`, `too-few-admins`, `key-other-person`;
+- a key change: `bad-signature`, `unknown-charter`, `not-enrolled` (its key has no valid enrolment to its `personId`), `not-allowed` (a `suspend` proof by a key that may not suspend), `unknown-signer` (a `reinstate` proof by a key that is not an admin's), `too-few-admins`, `undated`;
+- a checkpoint: `bad-signature`, `unknown-charter`, `not-allowed` (not one proof, by an admin's key).
+
+It also reports, without making it invalid, every one of these that applies: `restarted`, `fork` and `single-admin` (a charter with one admin person) for a charter, and `retroactive` for a suspension.
+
+### 11.13.10 What sign-offs do not establish
+
+Everything in section 9.3 holds. A sign-off establishes that a key enrolled by the organisation's admins to a person id signed a meaning about exactly these bytes, by the dated time. It does not establish **who the person is** (the organisation vouches; nothing here checks a person), that what was approved **was right**, that people did not **agree to lie** at the time, or that nothing was signed and **never submitted**: a person can sign offline and keep a sign-off back, or sign two with one counter and submit one. A skipped counter shows; one never made cannot. It is not a quality management system (no deviations, CAPA, training plans or batch release) and not a qualified electronic signature: the signatures have most properties of an eIDAS advanced signature (unique to the signer, made with a key under their sole control, any later change detectable) and no AdES format and no qualified certificate. Where a rule or a buyer requires qualified signatures, these are not them. Completeness is shown back to the last head an outsider kept, and no further. **The issuer of this format names no person and vouches for no sign-off.**
+
+**Privacy.** A sign-off is sealed like any record, so a registry sees a fingerprint and timing, never a name, a meaning or which record was signed. It can infer something from timing: a record saved from one address and another saved a few minutes later from another is probably a sign-off of it. A link a holder shares that includes sign-offs should show meanings, dated times and roles, and should not show keys or person ids unless the holder asks, because a key is the same in every link and ties that person's sign-offs together.
+
+**Vectors.** `conformance/signoffs-v1.json` gives name commitments and refusals (6), one object of each kind in correct form with its id (5), objects that shall be refused for their form (53), and histories (21): sets of charters, enrolments, key changes, sign-offs and checkpoints with their dated times, and for each what a verifier reports, computed by `conformance/signoffs-vectors.mjs` from this section with `node:crypto` alone; the expected reports are written out by hand from the text, not computed by any implementation. In the vectors a report lists findings in code-unit order, and charters, enrolments, key changes, checkpoints, keys, heads and holes by id or key. A history's `dates` gives each object's dated time by id (`rfc3161` or `batch`); its `records` gives, by proof code, a record's own dated time and when it was superseded; `keptHeads` are the heads an auditor kept. The VeilCore web application passes them. They are not part of the record format: an implementation that does not offer sign-offs leaves them out and says so.
+
 ## 12 - What is not yet specified
 
 Named so that implementers do not mistake absence for oversight.
 
 **Per-field commitments** are now specified for up to sixteen values per record (section 4.5). Two things remain open. The sixteen-slot bound is a cost, not a principle: a wider set is a slower proof, and a later algorithm identifier may raise it. And **the shape does not fit every kind of evidence**: where a determination rests on statistical distance across hundreds or thousands of values, committing each as a leaf is the wrong instrument at any width, and what would be attested is a laboratory's computation rather than each value it ran over.
+
+**Shared spaces, and sign-offs about device-only documents.** Section 11.13 says how a sign-off is made and read. It does not say where an organisation's records are kept so that several people work in them (a shared space, whose key changes when someone is removed), or how a sign-off about a document kept only on one device reaches an auditor. Both are left out until they are designed; until then an implementation should not offer sign-offs on device-only documents.
 
 **Semantic conformance.** The vectors in section 10 establish that two implementations compute identical commitments and fold identical proofs for the same inputs. They do not test whether a field's contents are permissible - the restriction on `payee` in section 3.5 is the first such rule. A conformance profile covering field content is not specified here, and should be defined against a requiring body's audit needs rather than guessed at in advance.
 
