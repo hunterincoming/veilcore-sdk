@@ -2656,7 +2656,7 @@ const FEB20 = Date.UTC(2027, 1, 20) / 1000;
   h.add('confA', keyChange(c, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(FEB20) }, X - D, ['B', 'C']), pin(X - D));
   h.add('act', keyChange(c, 'C', 'C', 'suspend', { reason: 'x' }, X, ['E', 'R']), pin(X));
   daily(h, c, 'B', X, 9, 'B');
-  push('a reinstatement that falls is never the reason a dead key exempts its owner: the fixed point runs before each wait ends', h, {
+  push('a reinstatement that falls is never the reason a dead key exempts its owner: it falls when the suspension that takes its vote is read', h, {
     charters: ok('C1'),
     keyChanges: [
       ...ok('confE'),
@@ -2779,6 +2779,86 @@ for (const [name, at_, signers, from, expectAct, expectConf] of [
       { id: 'reinD', valid: false, findings: ['too-few-admins'] },
       { id: 'confB', valid: true, findings: ['retroactive'] },
     ],
+  });
+}
+
+// 131 (M6, twelfth review): a reinstatement is checked again with whose staff key each key is as
+// the last reading finds it. mal is enrolled to C (E1), so a later enrolment of mal to D (E2) is
+// refused when first read, and C2 lists mal as C's admin key. A's key is then confirmed stolen from
+// before E1, so E1 is taken back and E2 holds: mal is D's staff key from E2's time. The
+// reinstatement Rn, which counted mal as C's vote, falls, and jane's key stays suspended.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('E1', enrol(c1, 'C', 'mal', ['made'], T0 - 9 * D, ['mal', 'A', 'B']), pin(T0 - 9 * D));
+  h.add('Ej', enrol(c1, 'jane', 'jane', ['made'], T0 - 9 * D, ['jane', 'B', 'C']), pin(T0 - 9 * D));
+  h.add('E2', enrol(c1, 'D', 'mal', ['made'], T0 - 8 * D, ['mal', 'B', 'C']), pin(T0 - 8 * D));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['C', 'mal']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C'], c1), pin(T0 - 7 * D));
+  h.add('S', keyChange(c2, 'jane', 'jane', 'suspend', { reason: 'lost' }, T0 - 6 * D, ['B', 'C']), pin(T0 - 6 * D));
+  h.add('Rn', keyChange(c2, 'jane', 'jane', 'reinstate', { lifts: h.labels.S, reason: 'found' }, T0 - 5 * D, ['mal', 'B']), pin(T0 - 5 * D));
+  h.add('confA', keyChange(c2, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(T0 - 9 * D - 60) }, T0 - 4 * D, ['B', 'C']), pin(T0 - 4 * D));
+  push("a reinstatement is checked again with whose staff key each key is as the last reading finds it: a vote by another person's staff key falls", h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: [{ id: 'E1', valid: false, findings: ['taken-back'], takenBackOn: z(T0 - 4 * D) }, ...ok('Ej', 'E2')],
+    keyChanges: [...ok('S'), { id: 'Rn', valid: false, findings: ['too-few-admins'] }, { id: 'confA', valid: true, findings: ['retroactive'] }],
+  });
+}
+
+// 132 (M7): when a reinstatement falls after the last reading, that reading is done again. As in
+// M6, mal turns out to be D's staff key, so Rn (B's reinstatement, by mal and A) falls. B's key
+// is then suspended from S again, so B's signature on ken's enrolment, which Rn had let count,
+// does not count: the enrolment, read again, has too few admins.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['F', 'F']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'F']), pin(T0 - 10 * D));
+  h.add('E1', enrol(c1, 'C', 'mal', ['made'], T0 - 9 * D, ['mal', 'A', 'F']), pin(T0 - 9 * D));
+  h.add('E2', enrol(c1, 'D', 'mal', ['made'], T0 - 8 * D, ['mal', 'A', 'B']), pin(T0 - 8 * D));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['C', 'mal'], ['F', 'F']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'F'], c1), pin(T0 - 7 * D));
+  h.add('S', keyChange(c2, 'B', 'B', 'suspend', { reason: 'lost' }, T0 - 6 * D, ['A', 'C']), pin(T0 - 6 * D));
+  h.add('Rn', keyChange(c2, 'B', 'B', 'reinstate', { lifts: h.labels.S, reason: 'found' }, T0 - 5 * D, ['mal', 'A']), pin(T0 - 5 * D));
+  h.add('Ek', enrol(c2, 'ken', 'ken', ['made'], T0 - 4 * D, ['ken', 'A', 'B']), pin(T0 - 4 * D));
+  h.add('confF', keyChange(c2, 'F', 'F', 'suspend', { reason: 'F stolen', compromisedFrom: z(T0 - 9 * D - 60) }, T0 - 3 * D, ['A', 'C']), pin(T0 - 3 * D));
+  push('a reinstatement that falls after the last reading makes that reading be done again: an enrolment it had let count no longer counts', h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: [{ id: 'E1', valid: false, findings: ['taken-back'], takenBackOn: z(T0 - 3 * D) }, ...ok('E2'), { id: 'Ek', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [...ok('S'), { id: 'Rn', valid: false, findings: ['too-few-admins'] }, { id: 'confF', valid: true, findings: ['retroactive'] }],
+  });
+}
+
+// 133 (M8): whether a suspension is confirmed is decided when it is first read. P, signed by mal
+// and B, is a pause: mal is D's staff key then, so it is not C's vote. A backdated confirmation
+// later takes back the enrolment that gave mal to D, so in the last reading mal would count as C's
+// key; P stays a pause all the same.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['F', 'F']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'F']), pin(T0 - 10 * D));
+  h.add('E2', enrol(c1, 'D', 'mal', ['made'], T0 - 9 * D, ['mal', 'A', 'F']), pin(T0 - 9 * D));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['C', 'mal'], ['F', 'F']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'F'], c1), pin(T0 - 7 * D));
+  h.add('P', keyChange(c2, 'C', 'C', 'suspend', { reason: 'lost' }, T0 - 6 * D, ['mal', 'B']), pin(T0 - 6 * D));
+  h.add('confF', keyChange(c2, 'F', 'F', 'suspend', { reason: 'F stolen', compromisedFrom: z(T0 - 9 * D - 60) }, T0 - 3 * D, ['A', 'B']), pin(T0 - 3 * D));
+  push('a suspension is confirmed only as first read: one that was a pause stays a pause when the last reading would give it more votes', h, {
+    charters: ok('C1', 'C2'),
+    enrolments: [{ id: 'E2', valid: false, findings: ['taken-back'], takenBackOn: z(T0 - 3 * D) }],
+    keyChanges: [{ id: 'P', valid: true, findings: ['pause'] }, { id: 'confF', valid: true, findings: ['retroactive'] }],
+  });
+}
+
+// 134 (M9): an earlier suspension that was lifted does not make a later one change nothing. A's
+// key is suspended and reinstated; with A's vote, D's key is reinstated (R). A's key is then
+// confirmed stolen from before R, so R falls when that is read, and a charter change after it
+// cannot count D.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'D']), pin(T0 - 10 * D));
+  h.add('S1', keyChange(c, 'A', 'A', 'suspend', { reason: 'lost' }, T0 - 9 * D, ['B', 'C']), pin(T0 - 9 * D));
+  h.add('L', keyChange(c, 'A', 'A', 'reinstate', { lifts: h.labels.S1, reason: 'found' }, T0 - 8 * D, ['B', 'C']), pin(T0 - 8 * D));
+  h.add('Sx', keyChange(c, 'D', 'D', 'suspend', { reason: 'lost' }, T0 - 7 * D, ['B', 'C']), pin(T0 - 7 * D));
+  h.add('R', keyChange(c, 'D', 'D', 'reinstate', { lifts: h.labels.Sx, reason: 'found' }, T0 - 6 * D, ['A', 'B']), pin(T0 - 6 * D));
+  h.add('S2', keyChange(c, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(T0 - 7 * D) }, T0 - 5 * D, ['B', 'C']), pin(T0 - 5 * D));
+  h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['B', 'B'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['B', 'D'], c), pin(T0 - 4 * D));
+  push('a suspension that was lifted does not stand in for a new one: the reinstatement the new one takes a vote from falls when it is read', h, {
+    charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [...ok('S1', 'L', 'Sx'), { id: 'R', valid: false, findings: ['too-few-admins'] }, { id: 'S2', valid: true, findings: ['retroactive'] }],
   });
 }
 
