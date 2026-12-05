@@ -3030,6 +3030,53 @@ for (const [name, at_, signers, from, expectAct, expectConf] of [
   });
 }
 
+// 141 (a14a, fourteenth review): a confirmation read after a recovery act's wait has ended does not
+// revive work the act was decided without. A thief with A's key and the recovery key pauses C, the
+// one admin at work, then suspends D. C's checkpoint in the wait is a paused key's when the wait
+// ends, so the act takes effect. B and C later confirm A's key stolen from before the pause: the
+// pause is refused and C's checkpoint is valid, but the act stands; B and C can reinstate D.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'D']), pin(T0 - 10 * D));
+  h.add('pauseC', keyChange(c1, 'C', 'C', 'suspend', { reason: 'pause C' }, T0, ['A']), pin(T0));
+  h.add('RA', keyChange(c1, 'D', 'D', 'suspend', { reason: 'rec' }, T0 + H, ['R']), pin(T0 + H));
+  cpBy(h, 'cpC', c1, 'C', T0 + D);
+  h.add('confA', keyChange(c1, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(T0 - 60) }, T0 + H + 8 * D, ['B', 'C']), pin(T0 + H + 8 * D));
+  push('a confirmation read after the wait has ended does not revive work the recovery act was decided without', h, {
+    charters: ok('C1'),
+    keyChanges: [
+      { id: 'pauseC', valid: false, findings: ['signer-suspended'] },
+      { id: 'RA', valid: true, findings: ['recovery'] },
+      { id: 'confA', valid: true, findings: ['retroactive'] },
+    ],
+    checkpoints: { list: ok('cpC'), heads: ['cpC'] },
+  });
+}
+
+// 142: a paused admin's signature on a pause in a recovery act's wait is not that admin's work.
+// A pauses C; the recovery key, with B, suspends D. In the wait, Ken and C pause Ken's key: the
+// pause holds (Ken is not paused), but C was paused before it, so it does not show C at work,
+// and no other admin the act does not name works: the act takes effect.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'D']), pin(T0 - 10 * D));
+  h.add('enrolKen', enrol(c1, 'ken', 'ken', ['made'], T0 - 9 * D, ['ken', 'A', 'B']), pin(T0 - 9 * D));
+  h.add('pauseC', keyChange(c1, 'C', 'C', 'suspend', { reason: 'pause C' }, T0, ['A']), pin(T0));
+  h.add('RA', keyChange(c1, 'D', 'D', 'suspend', { reason: 'rec' }, T0 + H, ['R', 'B']), pin(T0 + H));
+  h.add('pauseKen', keyChange(c1, 'ken', 'ken', 'suspend', { reason: 'lost phone' }, T0 + D, ['ken', 'C']), pin(T0 + D));
+  cpBy(h, 'cpB', c1, 'B', T0 + H + 8 * D);
+  push("a paused admin's signature on a pause in a recovery act's wait is not that admin's work", h, {
+    charters: ok('C1'),
+    enrolments: ok('enrolKen'),
+    keyChanges: [
+      { id: 'pauseC', valid: true, findings: ['pause'] },
+      { id: 'RA', valid: true, findings: ['recovery'] },
+      { id: 'pauseKen', valid: true, findings: ['admin-key-suspended', 'pause'] },
+    ],
+    checkpoints: { list: ok('cpB'), heads: ['cpB'] },
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
