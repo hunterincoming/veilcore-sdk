@@ -42,8 +42,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
     re-enrolled to someone else, are shown.
   - Dates lead with the timestamp authority's time and always show the gap from the device
     clock; checkpoints and the head an auditor keeps; exactly what a verifier reports.
-  Vectors: `conformance/signoffs-v1.json` (224: 6 name commitments, 5 objects, 74 refusals,
-  139 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
+  Vectors: `conformance/signoffs-v1.json` (225: 6 name commitments, 5 objects, 74 refusals,
+  140 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
   alone, the reports written out by hand; a test checks the file is what the generator makes
   and that its signatures check on their own. No implementation in this package offers
   sign-offs yet; the VeilCore web application runs the vectors. Revised thirteen times on

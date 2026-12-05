@@ -87,7 +87,7 @@ test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
   assert.equal(V.refusals.length, 74);
-  assert.equal(V.histories.length, 139);
+  assert.equal(V.histories.length, 140);
 });
 
 test('the two cap refusals break their own rule: 65 proofs by 65 keys that each verify; the deep one adds no member', () => {

@@ -3010,6 +3010,26 @@ for (const [name, at_, signers, from, expectAct, expectConf] of [
   });
 }
 
+// 140: a charter that takes effect when its wait ends is in force for everything dated in that
+// second, as one read at its own time is; and a charter not yet decided is, as the history stands,
+// no charter. A is paused before the recovery key restarts the charter. In the wait, F and G sign a
+// cancel naming the restart, not yet decided: refused, unknown charter, and decided once. In the
+// very second the wait ends, Jane and the paused A enrol Jane under the old charter: not work, so
+// the restart takes effect, and the enrolment names a charter no longer in force.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B']), threshold: 2, recovery: K.R.did }, ['A', 'B']), pin(T0 - 10 * D));
+  h.add('pauseA', keyChange(c1, 'A', 'A', 'suspend', { reason: 'p' }, T0 - D, ['B']), pin(T0 - D));
+  const rs = h.add('RS', charter({ version: 2, restartOf: idOf(c1), admins: admins(['F', 'F'], ['D', 'G']), threshold: 2, recovery: K.Rx.did }, ['R', 'F', 'G'], c1), pin(T0));
+  h.add('cancelRS', cancel(rs, idOf(rs), T0 + D, ['F', 'G']), pin(T0 + D));
+  h.add('Ej', enrol(c1, 'jane', 'jane', ['made'], T0 + 7 * D, ['jane', 'A']), pin(T0 + 7 * D));
+  push('a charter that takes effect when its wait ends is in force for that whole second; one not yet decided is no charter', h, {
+    charters: [...ok('C1'), { id: 'RS', valid: true, findings: ['restarted'] }],
+    enrolments: [{ id: 'Ej', valid: false, findings: ['charter-not-in-force'] }],
+    keyChanges: [{ id: 'pauseA', valid: true, findings: ['pause'] }, { id: 'cancelRS', valid: false, findings: ['unknown-charter'] }],
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
