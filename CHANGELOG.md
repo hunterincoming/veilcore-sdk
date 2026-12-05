@@ -17,8 +17,14 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   - Any admin, or the person themselves, can hit pause; only the group can change the past or
     the rules. A pause applies at once and from then on only, and never removes an admin's
     vote. Only a suspension the admins' threshold confirms takes back what a key signed, from a
-    past date if it says so. Reinstating takes the threshold, and a reinstatement falls only if a
-    confirmed suspension leaves it with fewer votes than the threshold.
+    past date if it says so. Reinstating takes the threshold, and a reinstatement holds only while
+    it has that many votes as the history stands: it falls if a confirmed suspension takes back a
+    vote it counted, or if a key it counted turns out to be another person's staff key, and it can
+    stand again if losing another reinstatement gives a vote back.
+  - One rule for the order of reading: each decision (whether a suspension is confirmed, whether a
+    charter change, a cancel or a recovery act holds) is made once, when read, on the history as
+    the report would show it if the history ended there; everything else is judged in time order
+    with every decision, so the report never contradicts itself.
   - The recovery key never acts at once. What it does without the threshold (a suspension, a
     restart, the vote a charter change lacks) waits seven days. It is void if the admins cancel
     it, lift it or replace the recovery key, or if an admin it neither names nor signed with a
@@ -36,12 +42,12 @@ Versions before 0.16.0 are described in their commit messages and on npm.
     re-enrolled to someone else, are shown.
   - Dates lead with the timestamp authority's time and always show the gap from the device
     clock; checkpoints and the head an auditor keeps; exactly what a verifier reports.
-  Vectors: `conformance/signoffs-v1.json` (219: 6 name commitments, 5 objects, 74 refusals,
-  134 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
+  Vectors: `conformance/signoffs-v1.json` (224: 6 name commitments, 5 objects, 74 refusals,
+  139 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
   alone, the reports written out by hand; a test checks the file is what the generator makes
   and that its signatures check on their own. No implementation in this package offers
-  sign-offs yet; the VeilCore web application runs the vectors. Revised twelve times on
-  4 December after independent reviews; each case they found is now a vector with the result
+  sign-offs yet; the VeilCore web application runs the vectors. Revised thirteen times on
+  4 and 5 December after independent reviews; each case they found is now a vector with the result
   the text gives. That is not a proof that no other way exists, and section 11.13.10 says
   plainly that two person ids are not shown to be two people.
 - **A sighting that names no contract gives no date (SPEC 9.4 (4) and (5)).** `datedRecords`

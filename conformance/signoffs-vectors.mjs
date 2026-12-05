@@ -2092,10 +2092,12 @@ const cancel = (charterObj, cancels, at, signers) =>
   });
 }
 
-// 92 (prov7): a charter change is decided once, against the enrolments as first read. Lee's
-// enrolment fails when first read (A is paused), so Lee's key counts as D's admin key on C2; a
-// later confirmation takes the pause back, Lee's enrolment then holds, and C2 still stands,
-// reported as listing another person's staff key.
+// 92 (prov7, revised in the thirteenth review): a charter change is decided once, on the history
+// as it stands when it is read. Lee's enrolment fails when first read (A is paused), but B is then
+// confirmed stolen from before the pause, so the pause, signed by B alone, fails, and Lee's
+// enrolment holds. That is known before C2 is read: Lee's key is Lee's staff key, not D's admin
+// vote, and C2 has too few admins. (Until round 13 the checker judged C2 on the enrolments as
+// first read, and this vector said C2 stood.)
 {
   const h = history();
   const c = usual(h);
@@ -2103,8 +2105,8 @@ const cancel = (charterObj, cancels, at, signers) =>
   h.add('enrolLee', enrol(c, 'lee', 'lee', ['made'], T0 + H, ['lee', 'A', 'C']), pin(T0 + H));
   h.add('acConfirmB', keyChange(c, 'B', 'B', 'suspend', { reason: 'stolen', compromisedFrom: z(T0 - 60) }, T0 + 90 * 60, ['A', 'C']), pin(T0 + 90 * 60));
   h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['D', 'lee']), threshold: 2, recovery: K.Rx.did }, ['A', 'C', 'lee'], c), pin(T0 + 2 * H));
-  push("a charter change is decided once, against the enrolments as first read; a later confirmation that revives an enrolment does not judge it again, and the report shows the key it lists", h, {
-    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+  push('a charter change is decided on the history as it stands when read: a confirmation read before it that revives an enrolment counts', h, {
+    charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
     enrolments: ok('enrolJane', 'enrolKen', 'enrolLee'),
     keyChanges: [{ id: 'thiefPauseA', valid: false, findings: ['signer-suspended'] }, { id: 'acConfirmB', valid: true, findings: ['retroactive'] }],
   });
@@ -2859,6 +2861,152 @@ for (const [name, at_, signers, from, expectAct, expectConf] of [
   push('a suspension that was lifted does not stand in for a new one: the reinstatement the new one takes a vote from falls when it is read', h, {
     charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
     keyChanges: [...ok('S1', 'L', 'Sx'), { id: 'R', valid: false, findings: ['too-few-admins'] }, { id: 'S2', valid: true, findings: ['retroactive'] }],
+  });
+}
+
+// ---- thirteenth review: one reading; a decision is made on the history as it stands --------
+
+// 135 (seam13a): a recovery act's wait-end check does not count an enrolment that a confirmation
+// read before the wait ends takes back. The recovery key alone suspends C. A and B enrol Jane in
+// the wait; then A's key is confirmed stolen from just before the act, so A's signature on the
+// enrolment is taken back and it is not work. Nobody else works: the act takes effect.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('RA', keyChange(c, 'C', 'C', 'suspend', { reason: 'rec' }, T0, ['R']), pin(T0));
+  h.add('Ew', enrol(c, 'jane', 'jane', ['made'], T0 + D, ['jane', 'A', 'B']), pin(T0 + D));
+  h.add('SA', keyChange(c, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(T0 - 60) }, T0 + 2 * D, ['A', 'C']), pin(T0 + 2 * D));
+  h.add('Eken', enrol(c, 'ken', 'ken', ['made'], T0 + 9 * D, ['ken', 'A', 'B']), pin(T0 + 9 * D));
+  push('a recovery act is decided on the history as it stands when its wait ends: an enrolment taken back before then is not work', h, {
+    charters: ok('C1'),
+    enrolments: [{ id: 'Ew', valid: false, findings: ['taken-back'], takenBackOn: z(T0 + 2 * D) }, { id: 'Eken', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [{ id: 'RA', valid: true, findings: ['recovery'] }, { id: 'SA', valid: true, findings: ['retroactive'] }],
+  });
+}
+
+// 136 (seam13b): the mirror of 137. mal is C's staff key (E1), and C2 lists it as C's admin key.
+// A's key is confirmed stolen from before E1, so E1 is taken back, E2 holds, and mal is D's staff
+// key: mal's checkpoint in the wait is not C's work, the act suspends B, and B's and mal's
+// signatures on the late enrolment do not count.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('E1', enrol(c1, 'C', 'mal', ['made'], T0 - 9 * D, ['mal', 'A', 'B']), pin(T0 - 9 * D));
+  h.add('E2', enrol(c1, 'D', 'mal', ['made'], T0 - 8 * D, ['mal', 'B', 'C']), pin(T0 - 8 * D));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['C', 'mal']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C'], c1), pin(T0 - 7 * D));
+  h.add('RA', keyChange(c2, 'B', 'B', 'suspend', { reason: 'rec' }, T0, ['R']), pin(T0));
+  cpBy(h, 'cpMal', c2, 'mal', T0 + D);
+  h.add('SA', keyChange(c2, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(T0 - 9 * D - 60) }, T0 + 2 * D, ['A', 'B']), pin(T0 + 2 * D));
+  h.add('late', enrol(c2, 'ken', 'ken', ['made'], T0 + 9 * D, ['ken', 'B', 'mal']), pin(T0 + 9 * D));
+  push("a recovery act is not voided by a checkpoint of a key the history, as it stands when the wait ends, gives to another person", h, {
+    charters: [...ok('C1'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: [{ id: 'E1', valid: false, findings: ['taken-back'], takenBackOn: z(T0 + 2 * D) }, ...ok('E2'), { id: 'late', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [{ id: 'RA', valid: true, findings: ['recovery'] }, { id: 'SA', valid: true, findings: ['retroactive'] }],
+    checkpoints: { list: [{ id: 'cpMal', valid: false, findings: ['not-allowed'] }] },
+  });
+}
+
+// 137 (seam13c): the unsafe direction, now closed. mal is D's staff key when first read (E1), so
+// C2's listing of mal as C's admin key does not count; A's key is then confirmed stolen from
+// before E1, E1 is taken back, E2 holds, and mal is C's staff key. That is known before the wait
+// ends: mal's checkpoint in the wait is C's work, and the recovery act is void.
+{
+  const h = history();
+  const c1 = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['F', 'F']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('E1', enrol(c1, 'D', 'mal', ['made'], T0 - 9 * D, ['mal', 'A', 'B']), pin(T0 - 9 * D));
+  h.add('E2', enrol(c1, 'C', 'mal', ['made'], T0 - 8 * D, ['mal', 'B', 'F']), pin(T0 - 8 * D));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['F', 'F'], ['C', 'mal']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C'], c1), pin(T0 - 7 * D));
+  h.add('RA', keyChange(c2, 'B', 'B', 'suspend', { reason: 'rec' }, T0, ['R']), pin(T0));
+  cpBy(h, 'cpMal', c2, 'mal', T0 + D);
+  h.add('SA', keyChange(c2, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(T0 - 9 * D - 60) }, T0 + 2 * D, ['A', 'B']), pin(T0 + 2 * D));
+  h.add('late', enrol(c2, 'ken', 'ken', ['made'], T0 + 9 * D, ['ken', 'B', 'F']), pin(T0 + 9 * D));
+  push('a recovery act is void when, as the history stands at the end of its wait, an admin it does not name worked in it: a key the history then gives to that admin counts', h, {
+    charters: ok('C1', 'C2'),
+    enrolments: [{ id: 'E1', valid: false, findings: ['taken-back'], takenBackOn: z(T0 + 2 * D) }, ...ok('E2', 'late')],
+    keyChanges: [{ id: 'RA', valid: false, findings: ['admins-active'] }, { id: 'SA', valid: true, findings: ['retroactive'] }],
+    checkpoints: { list: ok('cpMal'), heads: ['cpMal'] },
+  });
+}
+
+// 138 (stale13): a reinstatement is a status, judged with every decision, not only allowed to
+// fall. The backdated suspension of E's key takes back both enrolments that gave mal and mal2 to
+// C. mal2 then holds as Jane's staff key, so R1 (by A and mal2) falls and B's key stays paused;
+// B's signature on mal's enrolment to D then does not count, so mal is no one's staff key, and R2
+// (by A and mal, C's admin key in C3) stands on two votes.
+{
+  const h = history();
+  const base = [['A', 'A'], ['B', 'ken2'], ['D', 'D'], ['E', 'Rx']];
+  const c1 = h.add('C1', charter({ admins: admins(...base), threshold: 2, recovery: K.R.did }, ['A', 'D']), pin(T0 - 10 * D));
+  h.add('E_C', enrol(c1, 'C', 'mal', ['made'], T0 - 9 * D, ['mal', 'Rx', 'A']), pin(T0 - 9 * D));
+  h.add('E_C2', enrol(c1, 'C', 'jane2', ['made'], T0 - 9 * D + 1, ['jane2', 'Rx', 'A']), pin(T0 - 9 * D + 1));
+  h.add('E_J2', enrol(c1, 'jane', 'jane2', ['made'], T0 - 8 * D, ['jane2', 'A', 'D']), pin(T0 - 8 * D));
+  const c2 = h.add('C2', charter({ version: 2, previous: idOf(c1), admins: admins(...base, ['C', 'jane2']), threshold: 2, recovery: K.R.did }, ['A', 'D'], c1), pin(T0 - 7 * D));
+  h.add('P0', keyChange(c2, 'B', 'ken2', 'suspend', { reason: 'p' }, T0 - 6 * D, ['A']), pin(T0 - 6 * D));
+  h.add('R1', keyChange(c2, 'B', 'ken2', 'reinstate', { reason: 'r', lifts: h.labels.P0 }, T0 - 5 * D, ['A', 'jane2']), pin(T0 - 5 * D));
+  h.add('E_D', enrol(c2, 'D', 'mal', ['made'], T0 - 4 * D, ['mal', 'A', 'ken2']), pin(T0 - 4 * D));
+  const c3 = h.add('C3', charter({ version: 3, previous: idOf(c2), admins: admins(...base, ['C', 'mal']), threshold: 2, recovery: K.R.did }, ['A', 'D'], c1), pin(T0 - 3 * D));
+  h.add('P2', keyChange(c3, 'D', 'D', 'suspend', { reason: 'p' }, T0 - 2 * D, ['A']), pin(T0 - 2 * D));
+  h.add('R2', keyChange(c3, 'D', 'D', 'reinstate', { reason: 'r', lifts: h.labels.P2 }, T0 - D, ['A', 'mal']), pin(T0 - D));
+  h.add('SX', keyChange(c3, 'E', 'Rx', 'suspend', { reason: 'x', compromisedFrom: z(T0 - 9 * D - 60) }, T0, ['A', 'D']), pin(T0));
+  push('a reinstatement is judged with every decision: losing one can give another its vote back', h, {
+    charters: [...ok('C1', 'C3'), { id: 'C2', valid: true, findings: ['key-other-person'] }],
+    enrolments: [
+      { id: 'E_C', valid: false, findings: ['taken-back'], takenBackOn: z(T0) },
+      { id: 'E_C2', valid: false, findings: ['taken-back'], takenBackOn: z(T0) },
+      ...ok('E_J2'),
+      { id: 'E_D', valid: false, findings: ['too-few-admins'] },
+    ],
+    keyChanges: [
+      { id: 'P0', valid: true, findings: ['pause'] },
+      { id: 'R1', valid: false, findings: ['too-few-admins'] },
+      { id: 'P2', valid: true, findings: ['pause'] },
+      ...ok('R2'),
+      { id: 'SX', valid: true, findings: ['retroactive'] },
+    ],
+  });
+}
+
+// 139 (chain13, depth 2): one backdated suspension read last reaches back through a chain, which
+// one reading in time order settles. At each step i, B's key y_i is paused, and reinstated by A
+// with m_i, listed as C's admin key; m_(i+1) is enrolled to C (with y_i's signature) and to Jane.
+// The suspension of E's key takes back F0, so G0 holds: m0 is Jane's staff key, R0 falls, y0 stays
+// paused, F1 lacks y0's signature, G1 holds, and so on down the chain.
+{
+  const h = history();
+  const m = ['sam', 'lee', 'Astaff'];
+  const y = ['G', 'O', 'Ry'];
+  const base = [['A', 'A'], ['B', 'B'], ['D', 'D'], ['E', 'Rx']];
+  const cg = h.add('Cg', charter({ admins: admins(...base), threshold: 2, recovery: K.R.did }, ['A', 'B', 'D']), pin(T0 - 10 * D));
+  h.add('F0', enrol(cg, 'C', m[0], ['made'], T0 - 9 * D, [m[0], 'Rx', 'B']), pin(T0 - 9 * D));
+  h.add('G0', enrol(cg, 'jane', m[0], ['made'], T0 - 9 * D + H, [m[0], 'A', 'D']), pin(T0 - 9 * D + H));
+  let prev = cg;
+  const step = 5 * H;
+  for (let i = 0; i <= 2; i++) {
+    const b = T0 + i * step;
+    const c = h.add(`C${i}`, charter({ version: i + 2, previous: idOf(prev), admins: admins(['A', 'A'], ['D', 'D'], ['E', 'Rx'], ['B', y[i]], ['C', m[i]]), threshold: 2, recovery: K.R.did }, ['A', 'D'], cg), pin(b));
+    h.add(`PB${i}`, keyChange(c, 'B', y[i], 'suspend', { reason: 'p' }, b + H, ['A']), pin(b + H));
+    h.add(`R${i}`, keyChange(c, 'B', y[i], 'reinstate', { reason: 'r', lifts: h.labels[`PB${i}`] }, b + 2 * H, ['A', m[i]]), pin(b + 2 * H));
+    if (i < 2) {
+      h.add(`F${i + 1}`, enrol(c, 'C', m[i + 1], ['made'], b + 3 * H, [m[i + 1], 'A', y[i]]), pin(b + 3 * H));
+      h.add(`G${i + 1}`, enrol(c, 'jane', m[i + 1], ['made'], b + 4 * H, [m[i + 1], 'A', 'D']), pin(b + 4 * H));
+    }
+    prev = c;
+  }
+  const tEnd = T0 + 4 * step;
+  h.add('SX', keyChange(prev, 'E', 'Rx', 'suspend', { reason: 'x', compromisedFrom: z(T0 - 9 * D - 60) }, tEnd, ['A', 'D']), pin(tEnd));
+  push('one suspension read last reaches back through a chain of reinstatements and enrolments, settled in one reading in time order', h, {
+    charters: [...ok('Cg'), ...[0, 1, 2].map((i) => ({ id: `C${i}`, valid: true, findings: ['key-other-person'] }))],
+    enrolments: [
+      { id: 'F0', valid: false, findings: ['taken-back'], takenBackOn: z(tEnd) },
+      ...ok('G0', 'G1', 'G2'),
+      { id: 'F1', valid: false, findings: ['too-few-admins'] },
+      { id: 'F2', valid: false, findings: ['too-few-admins'] },
+    ],
+    keyChanges: [
+      ...[0, 1, 2].map((i) => ({ id: `PB${i}`, valid: true, findings: ['pause'] })),
+      ...[0, 1, 2].map((i) => ({ id: `R${i}`, valid: false, findings: ['too-few-admins'] })),
+      { id: 'SX', valid: true, findings: ['retroactive'] },
+    ],
   });
 }
 
