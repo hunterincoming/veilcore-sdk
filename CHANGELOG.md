@@ -14,32 +14,33 @@ Versions before 0.16.0 are described in their commit messages and on npm.
     (`no-way-back`), so one lost or stolen key can never stop an organisation. An outward key
     (a lab or website key) names the organisation and has no power over the charter.
   - Each person's key is enrolled under a fixed person id; a key is one person's.
-  - Anyone can hit pause; only the group can change the past or the rules. Any admin, or the
-    person, pauses a key at once and from then on only; a pause never removes an admin's vote.
-    Only a suspension the admins' threshold confirms takes back what a key signed, from a past
-    date if it says so. Reinstating takes the threshold.
+  - Any admin, or the person themselves, can hit pause; only the group can change the past or
+    the rules. A pause applies at once and from then on only, and never removes an admin's
+    vote. Only a suspension the admins' threshold confirms takes back what a key signed, from a
+    past date if it says so. Reinstating takes the threshold, and a reinstatement falls as soon as a
+    confirmed suspension takes back one of its votes.
   - The recovery key never acts at once. What it does without the threshold (a suspension, a
-    restart, the vote a charter change lacks) waits seven days and is void if the admins cancel
-    it, lift it, replace the recovery key, or if an admin it does not name does any work in that
-    week that the verifier holds; it never reaches back before its own date. A history that ends
-    inside the wait shows the act as `recovery-pending`. Said plainly in the draft: a stolen
-    recovery key alone needs every admin but one to be quiet for a week, nobody in a one-person
-    organisation; with one admin key it can remove the other admin of a two-person organisation
-    while they work. Guard it as all the admin keys together, offline. Any working key, admin
-    or staff, of an admin it does not name, stolen or not, stalls recovery; confirm a stolen
-    admin key's suspension, do not just pause it; two-of-two founders need about seven days
-    to recover from one stolen key; suspend every key of the stolen person first, then
-    replace the charter.
+    restart, the vote a charter change lacks) waits seven days. It is void if the admins cancel
+    it, lift it or replace the recovery key, or if an admin it neither names nor signed with a
+    key that still has its vote does work in that week that the verifier holds. It never reaches
+    back before its own date. A history that ends inside the wait shows the act as
+    `recovery-pending`. Said plainly in the draft: a stolen recovery key alone needs every admin
+    but one to be quiet for a week, nobody in a one-person organisation; with one admin key it
+    can remove the other admin of a two-person organisation while they work. Guard it as all
+    the admin keys together, offline. Any working key, admin or staff, of an admin it neither
+    names nor signed with a key that still has its vote, stolen or not, stalls recovery, and only a confirmed suspension stops a key's votes.
+    When a key is stolen: where enough admins remain, confirm the suspension from when the key
+    was stolen (`compromisedFrom`); in two-of-two, pause every key, then replace the charter.
   - The maker of a record is the person the signing key is validly enrolled to; they cannot
     approve it, and an approval with no maker does not count. Taken-back enrolments, and a key
     re-enrolled to someone else, are shown.
   - Dates lead with the timestamp authority's time and always show the gap from the device
     clock; checkpoints and the head an auditor keeps; exactly what a verifier reports.
-  Vectors: `conformance/signoffs-v1.json` (206: 6 name commitments, 5 objects, 73 refusals,
-  122 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
+  Vectors: `conformance/signoffs-v1.json` (215: 6 name commitments, 5 objects, 74 refusals,
+  130 histories), made from the text by `conformance/signoffs-vectors.mjs` with `node:crypto`
   alone, the reports written out by hand; a test checks the file is what the generator makes
   and that its signatures check on their own. No implementation in this package offers
-  sign-offs yet; the VeilCore web application runs the vectors. Revised ten times on
+  sign-offs yet; the VeilCore web application runs the vectors. Revised eleven times on
   4 December after independent reviews; each case they found is now a vector with the result
   the text gives. That is not a proof that no other way exists, and section 11.13.10 says
   plainly that two person ids are not shown to be two people.

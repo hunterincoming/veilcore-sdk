@@ -2641,6 +2641,147 @@ const heads = (tag, n) => Array.from({ length: n }, (_, i) => `cp${tag}${i + 1}`
   });
 }
 
+// ---- eleventh review: a reinstatement the report shows as fallen decides nothing ------------
+const C3E = (h) => h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['B', 'E'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+const FEB20 = Date.UTC(2027, 1, 20) / 1000;
+
+// 123 (M1): E (B's second key) is confirmed suspended, reinstated, and the reinstatement falls when
+// A's vote on it is taken back. The thief signs a recovery act with E and the recovery key: E has
+// no vote, so B is not exempt, and B's work voids the act.
+{
+  const h = history();
+  const c = C3E(h);
+  h.add('confE', keyChange(c, 'B', 'E', 'suspend', { reason: 'stolen' }, X - 3 * D, ['A', 'C']), pin(X - 3 * D));
+  h.add('reinE', keyChange(c, 'B', 'E', 'reinstate', { lifts: h.labels.confE, reason: 'r' }, X - 2 * D, ['A', 'C']), pin(X - 2 * D));
+  h.add('confA', keyChange(c, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(FEB20) }, X - D, ['B', 'C']), pin(X - D));
+  h.add('act', keyChange(c, 'C', 'C', 'suspend', { reason: 'x' }, X, ['E', 'R']), pin(X));
+  daily(h, c, 'B', X, 9, 'B');
+  push('a reinstatement that falls is never the reason a dead key exempts its owner: the fixed point runs before each wait ends', h, {
+    charters: ok('C1'),
+    keyChanges: [
+      ...ok('confE'),
+      { id: 'reinE', valid: false, findings: ['too-few-admins'] },
+      { id: 'confA', valid: true, findings: ['retroactive'] },
+      { id: 'act', valid: false, findings: ['admins-active'] },
+    ],
+    checkpoints: { list: validCps('B', 9), heads: heads('B', 9) },
+  });
+}
+
+// 124 (M2): the same with B's own admin key: its reinstatement falls, so B's key is suspended
+// throughout the wait, and its checkpoints are not work. The honest recovery act takes effect.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('confB', keyChange(c, 'B', 'B', 'suspend', { reason: 'stolen' }, X - 3 * D, ['A', 'C']), pin(X - 3 * D));
+  h.add('reinB', keyChange(c, 'B', 'B', 'reinstate', { lifts: h.labels.confB, reason: 'r' }, X - 2 * D, ['A', 'C']), pin(X - 2 * D));
+  h.add('confA', keyChange(c, 'A', 'A', 'suspend', { reason: 'A stolen', compromisedFrom: z(FEB20) }, X - D, ['B', 'C']), pin(X - D));
+  h.add('act', keyChange(c, 'C', 'C', 'suspend', { reason: 'x' }, X, ['R']), pin(X));
+  for (let i = 2; i <= 6; i++) cpBy(h, `cpB${i}`, c, 'B', X + i * D);
+  cpBy(h, 'cpEnd', c, 'C', X + W8 + 2 * D);
+  push("a dead key's work, kept alive only by a reinstatement that falls, does not void a recovery act", h, {
+    charters: ok('C1'),
+    keyChanges: [
+      ...ok('confB'),
+      { id: 'reinB', valid: false, findings: ['too-few-admins'] },
+      { id: 'confA', valid: true, findings: ['retroactive'] },
+      { id: 'act', valid: true, findings: ['recovery'] },
+    ],
+    checkpoints: {
+      list: [2, 3, 4, 5, 6].map((i) => ({ id: `cpB${i}`, valid: false, findings: ['signer-suspended'] })).concat([{ id: 'cpEnd', valid: false, findings: ['signer-suspended'] }]),
+    },
+  });
+}
+
+// 125, 126, 127 (S1, S2, S3): whether a signer's key still has its vote is judged at the act's
+// second, with every confirmed suspension known when the wait ends. Confirmed in the act's own
+// second (S1), or later but from before the act (S2): no vote, B's work voids the act. Confirmed
+// later and not backdated (S3): E was a vote then, so B is exempt, and quiet C does not void it.
+for (const [name, at_, signers, from, expectAct, expectConf] of [
+  ['S1', X, ['A', 'C'], undefined, ['admins-active'], []],
+  ['S2', X + D, ['B', 'C'], Date.UTC(2027, 2, 1) / 1000, ['admins-active'], ['retroactive']],
+  ['S3', X + D, ['A', 'B'], undefined, ['recovery'], []],
+]) {
+  const h = history();
+  const c = C3E(h);
+  h.add('act', keyChange(c, 'A', 'A', 'suspend', { reason: 'x' }, X, ['E', 'R']), pin(X));
+  h.add('confE', keyChange(c, 'B', 'E', 'suspend', { reason: 'stolen', ...(from ? { compromisedFrom: z(from) } : {}) }, at_, signers), pin(at_));
+  daily(h, c, 'B', X, 9, 'B');
+  push(
+    name === 'S1'
+      ? "a key's vote is judged at the act's second with every confirmed suspension known when the wait ends: confirmed in that very second, it has no vote"
+      : name === 'S2'
+        ? 'confirmed during the wait from a time before the act, the key had no vote on it'
+        : 'confirmed during the wait but not backdated, the key was a vote on the act and its owner is exempt: confirm from when the key was stolen',
+    h,
+    {
+      charters: ok('C1'),
+      keyChanges: [
+        { id: 'act', valid: expectAct[0] === 'recovery', findings: expectAct },
+        { id: 'confE', valid: true, findings: expectConf },
+      ],
+      checkpoints: { list: validCps('B', 9), heads: heads('B', 9) },
+    },
+  );
+}
+
+// 128 (M3): a reinstatement falls as soon as a confirmed suspension takes back one of its votes,
+// not only when a recovery wait ends. C's key is confirmed suspended and reinstated by A and B;
+// B's key is then confirmed stolen from before that, so the reinstatement falls when that is read,
+// and a charter change dated after it cannot count C's vote.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'D']), pin(T0 - 10 * D));
+  h.add('confC', keyChange(c, 'C', 'C', 'suspend', { reason: 'lost' }, X - 3 * D, ['A', 'D']), pin(X - 3 * D));
+  h.add('reinC', keyChange(c, 'C', 'C', 'reinstate', { lifts: h.labels.confC, reason: 'found' }, X - 2 * D, ['A', 'B']), pin(X - 2 * D));
+  h.add('confB', keyChange(c, 'B', 'B', 'suspend', { reason: 'B stolen', compromisedFrom: z(FEB20) }, X - D, ['A', 'D']), pin(X - D));
+  h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['C', 'C'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['C', 'D'], c), pin(X));
+  push('a reinstatement falls when the suspension that takes back its vote is read: a later charter change cannot count the key it had lifted', h, {
+    charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [...ok('confC'), { id: 'reinC', valid: false, findings: ['too-few-admins'] }, { id: 'confB', valid: true, findings: ['retroactive'] }],
+  });
+}
+
+// 129 (M4): the same when a recovery suspension takes effect. A and the recovery key suspend B; in
+// the wait, A and B reinstate C's key. When the act takes effect B is stopped from the act's own
+// date, so that reinstatement falls, and a charter change after the wait cannot count C's vote.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C']), pin(T0 - 10 * D));
+  h.add('confC', keyChange(c, 'C', 'C', 'suspend', { reason: 'lost' }, X - D, ['A', 'B']), pin(X - D));
+  h.add('act', keyChange(c, 'B', 'B', 'suspend', { reason: 'B stolen' }, X, ['A', 'R']), pin(X));
+  h.add('reinC', keyChange(c, 'C', 'C', 'reinstate', { lifts: h.labels.confC, reason: 'found' }, X + D, ['A', 'B']), pin(X + D));
+  h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['C', 'C']), threshold: 2, recovery: K.R.did }, ['A', 'C'], c), pin(X + W8 + D));
+  push('a reinstatement falls when a recovery suspension of one of its signers takes effect', h, {
+    charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [...ok('confC'), { id: 'act', valid: true, findings: ['recovery'] }, { id: 'reinC', valid: false, findings: ['too-few-admins'] }],
+  });
+}
+
+// 130 (M5): one fallen reinstatement can make another fall, and both fall when the suspension is
+// read. B's vote on C's reinstatement is taken back; C is stopped again from C's suspension, so C's
+// vote on D's reinstatement goes too; a charter change after that cannot count D.
+{
+  const h = history();
+  const c = h.add('C1', charter({ admins: admins(['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['A', 'B', 'C', 'D']), pin(T0 - 10 * D));
+  h.add('confC', keyChange(c, 'C', 'C', 'suspend', { reason: 'lost' }, X - 6 * D, ['A', 'D']), pin(X - 6 * D));
+  h.add('reinC', keyChange(c, 'C', 'C', 'reinstate', { lifts: h.labels.confC, reason: 'found' }, X - 5 * D, ['A', 'B']), pin(X - 5 * D));
+  h.add('confD', keyChange(c, 'D', 'D', 'suspend', { reason: 'lost' }, X - 4 * D, ['A', 'B']), pin(X - 4 * D));
+  h.add('reinD', keyChange(c, 'D', 'D', 'reinstate', { lifts: h.labels.confD, reason: 'found' }, X - 3 * D, ['A', 'C']), pin(X - 3 * D));
+  h.add('confB', keyChange(c, 'B', 'B', 'suspend', { reason: 'B stolen', compromisedFrom: z(FEB20) }, X - 2 * D, ['A', 'D']), pin(X - 2 * D));
+  h.add('C2', charter({ version: 2, previous: idOf(c), admins: admins(['A', 'A'], ['D', 'D']), threshold: 2, recovery: K.R.did }, ['A', 'D'], c), pin(X));
+  push('one fallen reinstatement makes another fall, both when the suspension is read: a later charter change cannot count the key the second had lifted', h, {
+    charters: [...ok('C1'), { id: 'C2', valid: false, findings: ['too-few-admins'] }],
+    keyChanges: [
+      ...ok('confC'),
+      { id: 'reinC', valid: false, findings: ['too-few-admins'] },
+      ...ok('confD'),
+      { id: 'reinD', valid: false, findings: ['too-few-admins'] },
+      { id: 'confB', valid: true, findings: ['retroactive'] },
+    ],
+  });
+}
+
 // ---- objects of correct form, with their ids, and objects to refuse ------------------------
 const h0 = history();
 const base = {};
@@ -2742,6 +2883,9 @@ const refusals = [
   ['charter: one admin person, threshold 1, no recovery key: no way back', withSubject(ch, { admins: admins(['A', 'A']), threshold: 1, soleOperator: true }, CH), 'no-way-back'],
   ['charter: one person with two admin keys, threshold 1, no recovery key: no way back', withSubject(ch, { admins: admins(['A', 'A'], ['A', 'Astaff']), threshold: 1 }, CH), 'no-way-back'],
   ['charter: the outward key is the recovery key', withSubject(ch, { recovery: K.R.did, outwardKey: K.R.did }, CH)],
+  // A strict JSON reader refuses a lone surrogate escape, so the file holds none: this one gives
+  // `loneSurrogate`, a marker that a runner replaces with the lone code unit U+D800 before reading.
+  ['a reason with a lone surrogate, which is not text', withSubject(so, { reason: 'bad <U+D800> text' }), undefined, { loneSurrogate: '<U+D800>' }],
   // No member of any object can hold a value nested 17 deep, so this one also has a reason that
   // is not text; `rule` names the rule it tests.
   ['nested more than 16 levels deep', withSubject(so, { reason: (() => { let v = 'x'; for (let i = 0; i < 40; i++) v = [v]; return v; })() }), 'depth'],
@@ -2751,7 +2895,7 @@ const refusals = [
   ['key change: no reason', withSubject(kc, { reason: undefined }, ['A'])],
   ['checkpoint: seq 0', withSubject(cpb, { keys: [{ ...cpb.credentialSubject.keys[0], seq: 0 }] }, ['A'])],
   ['checkpoint: previous not sorted', withSubject(cpb, { previous: [R(6), R(5)] }, ['A'])],
-].map(([name, object, rule]) => ({ name, object, ...(rule ? { rule } : {}) }));
+].map(([name, object, rule, extra]) => ({ name, object, ...(rule ? { rule } : {}), ...extra }));
 
 const out = {
   description:

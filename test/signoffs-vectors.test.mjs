@@ -74,11 +74,20 @@ test('in the histories, only the sign-offs the report calls bad-signature fail t
   assert.equal(bad, 1);
 });
 
+test('the file holds no lone surrogate; the one refusal that needs one names a marker to replace', () => {
+  const text = readFileSync(new URL('../conformance/signoffs-v1.json', import.meta.url), 'utf8');
+  assert.ok(!/\\ud[89ab][0-9a-f]{2}(?!\\ud[c-f])|(?<!\\ud[89ab][0-9a-f]{2})\\ud[c-f][0-9a-f]{2}/i.test(text));
+  const marked = V.refusals.filter((r) => r.loneSurrogate !== undefined);
+  assert.equal(marked.length, 1);
+  assert.equal(marked[0].loneSurrogate, '<U+D800>');
+  assert.equal(JSON.stringify(marked[0].object).split('<U+D800>').length, 2);
+});
+
 test('the counts SPEC 11.13 states', () => {
   assert.equal(V.nameCommits.length, 6);
   assert.equal(V.objects.length, 5);
-  assert.equal(V.refusals.length, 73);
-  assert.equal(V.histories.length, 122);
+  assert.equal(V.refusals.length, 74);
+  assert.equal(V.histories.length, 130);
 });
 
 test('the two cap refusals break their own rule: 65 proofs by 65 keys that each verify; the deep one adds no member', () => {
