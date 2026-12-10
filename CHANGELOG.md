@@ -2,7 +2,7 @@
 
 Versions before 0.16.0 are described in their commit messages and on npm.
 
-## Unreleased
+## 0.19.0
 
 - **Registry lookups no longer put the record in the address.** A host logs each request's
   address beside the caller's IP address (VeilCore's registry host keeps that log 90 days), so
