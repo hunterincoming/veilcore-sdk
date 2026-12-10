@@ -10,7 +10,7 @@ what this repository builds, and anyone has to be able to check that.
 1. `npm run clean`: deletes `dist/` and `conformance/__pycache__/`, so nothing stale or
    compiled elsewhere can ride along.
 2. `npm run build`: regenerates the embedded `verify.py` and compiles `src/`.
-3. `npm test`: the unit tests, the checks and the 181 conformance vectors (TypeScript).
+3. `npm test`: the unit tests, the checks and the conformance vectors (TypeScript; 519 at 0.19.0).
 4. `npm run conformance:python`: the same vectors against `conformance/impl.py`.
 5. `node scripts/check-pack.mjs`: lists exactly what `npm pack` would upload and fails on
    anything that must not ship (`__pycache__`, `.pyc`, `src/`, `test/` and its TEST-ONLY
@@ -22,7 +22,7 @@ does not: `files` overrides it.
 Before tagging, check by hand once:
 
 ```
-npm pack --dry-run          # expect ~64 files, no .pyc, no test/, no src/
+npm pack --dry-run          # expect ~107 files (0.19.0), no .pyc, no test/, no src/
 ```
 
 The Rust crate is checked separately, against these vectors:

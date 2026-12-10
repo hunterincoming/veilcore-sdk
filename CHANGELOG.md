@@ -2,7 +2,7 @@
 
 Versions before 0.16.0 are described in their commit messages and on npm.
 
-## Unreleased
+## 0.19.0
 
 - **Registry lookups no longer put the record in the address.** A host logs each request's
   address beside the caller's IP address (VeilCore's registry host keeps that log 90 days), so
@@ -20,8 +20,8 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   something else (a 403, or in a browser a 404 without CORS headers) now gets a failed lookup
   where it got an answer. No record, commitment or vector changes.
 - **SPEC 11.13, a draft: named sign-offs.** How an organisation records which of its people
-  made, reviewed, approved, sent back, read, corrected or removed a record, so its records can be
-  used under good-practice documentation rules (EU GACP Rev. 1, EU GMP Annex 11, 21 CFR Part 11
+  made, reviewed, approved, sent back, read, corrected or removed a record, meant to let its
+  records be used under good-practice documentation rules (EU GACP Rev. 1, EU GMP Annex 11, 21 CFR Part 11
   as a reference). W3C credentials with `eddsa-jcs-2022`; no new record format, profile or
   contract. What the draft now says:
   - A charter names the admins, a threshold counted by person, and a recovery key kept offline.
@@ -208,7 +208,10 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   fields with `fieldSchema` and `fieldSetRoot`: the content hash is then the SPEC 4.5
   commitment, so a claims-contract proof about that commitment is about the record. Eight more
   key-bound vectors (two records, two checks, four refusals); Python too. The Rust
-  implementation needs the same change before it passes them.
+  implementation needs the same change before it passes them. **The output changes for such
+  fields:** 0.18.1 returned the plain JSON digest for them, which was wrong; this is the value the
+  VeilCore web application uses, under the algorithm name `sha256/fields/v1`. Giving only one of
+  `fieldSchema` and `fieldSetRoot` now throws.
 - **Document records (SPEC 11.11, version 1 final on 31 October 2026).** `computeDocumentRecordFingerprint`,
   `documentProblems` and `isDocumentRecord`; `document_record_fingerprint` in Python; 36
   vectors (`conformance/document-v1.json`, from the web application) with
