@@ -8,11 +8,16 @@
 // the registry URL as an argument. A verifier can point at any registry, including one
 // we do not operate, which is the whole point of the format.
 //
+// The record's identifier and commitment are sent in the body of POST /call where the
+// registry has it, not in the address, which hosts log beside the caller's IP address
+// (registry-call.ts).
+//
 // SPDX-License-Identifier: Apache-2.0
 
 import { verifyCommitment } from './commit.js';
 import type { Envelope } from './types.js';
 import { readJsonBounded } from './http.js';
+import { registryGet } from './registry-call.js';
 
 export type RegistryVerdict = {
   /** Is the record unaltered since sealing? Computed locally, no network needed. */
@@ -64,7 +69,7 @@ export const verifyAgainstRegistry = async (
   }
 
   try {
-    const res = await fetch(`${base}/verify/${encodeURIComponent(env.recordId)}`);
+    const res = await registryGet(base, `/verify/${encodeURIComponent(env.recordId)}`);
     if (res.status === 404) {
       // Not a stopping point. The lineage graph is keyed by commitment, not by
       // whether this registry stored the record, so a buyer handed a record
@@ -116,7 +121,7 @@ export const verifyAgainstRegistry = async (
   let chain = opts.chain;
   if (!chain || chain.length === 0) {
     try {
-      const res = await fetch(`${base}/lineage/ancestors/${encodeURIComponent(env.commitment)}`);
+      const res = await registryGet(base, `/lineage/ancestors/${encodeURIComponent(env.commitment)}`);
       const body: unknown = res.ok ? await readJsonBounded(res) : undefined;
       const declared = (body as { ancestors?: unknown })?.ancestors;
       if (Array.isArray(declared) && declared.every((a) => typeof a === 'string')) {

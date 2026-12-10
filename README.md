@@ -301,6 +301,24 @@ Every `verify…` function returns a failed result for malformed input (a reason
 or `ok: false`) and does not throw. Builders (`computeCommitment`, `buildBatch`,
 `buildEvidencePackage`, `sign…`) throw on invalid input, with the reason.
 
+**Lookups keep the record out of the address.** `verifyAgainstRegistry` and `resolveRecord`
+are the only functions that ask a registry about a record. A host usually logs each request's
+address beside the caller's IP address, so they send the record's identifier and commitment in
+the body of `POST <registry>/call` (`{ "method": "GET", "path": "/verify/<id>" }`), which
+VeilCore's registry answers as it would the address, with the header `X-VeilCore-Via-Body: 1`.
+The old address (`/verify/<id>`, `/lineage/ancestors/<commitment>`, `/records/<id>`) is used
+only when the registry answers `/call` with a 404, 405 or 501 that lacks that header, which
+means it has no `/call` (VeilCore's `/call` marks every answer, its refusals too); the registry
+is then asked by address for ten minutes before `/call` is tried again. Any other answer (a
+429, a 413, a proxy's 502) or a network error is reported as the failed lookup it is and is
+never re-sent by address. Results are the same either way. Three limits:
+the host still sees the caller's IP address and the time of each `/call`; a registry without
+`/call` still gets the identifier in the address, after one extra request; and an identifier
+`/call` would refuse (one with a `/` or `\` in it, or `.` or `..`) is looked up by address as
+before. If you run a registry without `/call`, a plain 404, 405 or 501 to `POST /call` is
+enough (most servers already answer one of these); in a browser it needs your usual CORS
+headers, or the lookup fails instead of falling back.
+
 Releases: see [RELEASING.md](RELEASING.md) for the build gate and npm provenance.
 
 ## Status
