@@ -8,9 +8,14 @@
 //
 // The rules are the VeilCore site's (bboard-ui/src/veilcore/registry-via-body.ts):
 //   - A lookup on the registry's list below goes to /call first.
-//   - Every answer /call gives carries the header X-VeilCore-Via-Body. Only a 404 without it
-//     (a registry that has no /call) sends the lookup to its old address, and lookups to that
-//     registry then go by address for a while.
+//   - Every answer /call gives carries the header X-VeilCore-Via-Body. Only a 404, 405 or 501
+//     without it (a registry that has no /call) sends the lookup to its old address, and
+//     lookups to that registry then go by address for a while. The site checks for 404 alone,
+//     because it only talks to VeilCore's registry. The SDK talks to anyone's: a server with no
+//     /call route answers 404, 405 (Express, Django, FastAPI and others when the path exists
+//     for another method) or 501 (Python's http.server for a method it has no handler for).
+//     VeilCore's /call marks every answer, its refusals included, so an unmarked 405 or 501
+//     cannot be VeilCore's /call refusing.
 //   - Every other answer is the answer: a 429, a 413, a proxy's 502. A request that fails on
 //     the network fails. None of them is re-sent by address.
 // SPDX-License-Identifier: Apache-2.0
@@ -46,6 +51,9 @@ export const VIA_BODY_GET_ROUTES: readonly RegExp[] = [
 
 /** The answer header that says the registry took the request at /call. */
 export const VIA_BODY_HEADER = 'x-veilcore-via-body';
+
+/** Statuses that, without VIA_BODY_HEADER, mean the registry has no /call. */
+export const NO_CALL_STATUSES: readonly number[] = [404, 405, 501];
 
 const PATH_MAX = 2048;
 
@@ -93,7 +101,7 @@ export const registryGet = async (base: string, path: string, init: RequestInit 
     headers: { 'content-type': 'text/plain' },
     body: JSON.stringify({ method: 'GET', path }),
   });
-  if (res.status === 404 && !res.headers.has(VIA_BODY_HEADER)) {
+  if (NO_CALL_STATUSES.includes(res.status) && !res.headers.has(VIA_BODY_HEADER)) {
     if (noCall.size >= NO_CALL_MAX) noCall.clear();
     noCall.set(root, Date.now() + NO_CALL_MEMORY_MS);
     await res.body?.cancel().catch(() => undefined);

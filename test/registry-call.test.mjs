@@ -29,7 +29,9 @@ const record = async (id = 'VEIL-9D75F6') => {
 const PARENT = 'ab'.repeat(32);
 
 /**
- * A stand-in registry. `call` says what POST /call does: 'yes' (forward, marked), 'none' (an
+ * A stand-in registry. Which lookups /call takes is callAccepts, the SDK's copy of the
+ * registry's own list: VIA_BODY_ROUTES and viaBodyTarget in veilcore-api via-body.js, the
+ * source of truth. `call` says what POST /call does: 'yes' (forward, marked), 'none' (an
  * older registry: a plain 404), or { status, marked } (a refusal, or a proxy's error).
  */
 const standIn = async (rec, { call = 'yes', holds = true } = {}) => {
@@ -71,6 +73,7 @@ const standIn = async (rec, { call = 'yes', holds = true } = {}) => {
   };
 };
 
+const methodNotAllowed = (status) => ({ status, marked: false });
 const lines = (seen) => seen.map((s) => `${s.method} ${s.url}`);
 const namesRecord = (rec, seen) => seen.some((s) => s.url.includes(rec.recordId) || s.url.includes(rec.commitment));
 
@@ -126,12 +129,40 @@ test("the route's own 404 through /call is the answer: the record is not re-sent
   }
 });
 
+for (const [status, what] of [
+  [405, 'Express, Django or FastAPI with no POST /call route'],
+  [501, "Python's http.server with no POST handler"],
+]) {
+  test(`an unmarked ${status} from /call (${what}) is a registry without /call: asked by address`, async () => {
+    const rec = await record();
+    const reg = await standIn(rec, { call: methodNotAllowed(status) });
+    try {
+      const verdict = await verifyAgainstRegistry(rec, reg.url);
+      assert.equal(verdict.matchesRegistry, true);
+      assert.equal(verdict.cleanDescent, true);
+      // Remembered like the 404: the second lookup goes straight to its address.
+      assert.deepEqual(lines(reg.seen), [
+        'POST /call',
+        `GET /verify/${rec.recordId}`,
+        `GET /lineage/ancestors/${rec.commitment}`,
+        'POST /lineage/verify',
+      ]);
+    } finally {
+      await reg.close();
+    }
+  });
+}
+
 for (const [status, marked, what] of [
   [429, true, "the registry's rate limit"],
   [429, false, "a proxy's rate limit"],
   [413, true, 'too large'],
   [502, false, "a proxy's error"],
+  [503, false, "a proxy's error"],
+  [500, false, 'a server error'],
   [404, true, "/call's own marked 404"],
+  [405, true, "/call's own marked 405"],
+  [501, true, "/call's own marked 501"],
 ]) {
   test(`${status} from /call (${what}) is returned as it is, never re-sent by address, and /call stays on`, async () => {
     const rec = await record();
@@ -170,6 +201,9 @@ const withFetch = async (impl, body) => {
   }
 };
 
+// In a browser, a registry without /call that sends no CORS headers on its 404 is a network
+// error to fetch (the browser hides the status). That stays a failure: nothing tells it apart
+// from a dropped connection, and a dropped connection must never be re-sent by address.
 test('a network error on /call is reported, never re-sent by address, and /call stays on', async () => {
   const rec = await record();
   const reg = await standIn(rec);
@@ -207,18 +241,25 @@ test('resolveRecord asks through /call: the local identifier is in the body, not
   assert.equal(calls[1].init.redirect, 'error', 'redirects are still refused');
 });
 
-test('resolveRecord falls back to the address only on an unmarked 404', async () => {
-  const old = await withFetch(
-    resolver(() => new Response('Cannot POST /call', { status: 404 }), () => new Response('{"recordId":"LAB-1"}')),
-    () => resolveRecord('vc:northfield.example/LAB-1'),
-  );
-  assert.deepEqual(old.result.record, { recordId: 'LAB-1' });
-  assert.deepEqual(old.calls.map((c) => c.url).slice(1), ['https://api.northfield.example/v1/call', 'https://api.northfield.example/v1/records/LAB-1']);
-  assert.equal(old.calls[2].init.method, undefined, 'the fallback is the plain GET it always was');
+test('resolveRecord falls back to the address only on an unmarked 404, 405 or 501', async () => {
+  for (const status of [404, 405, 501]) {
+    forgetRegistries();
+    const old = await withFetch(
+      resolver(() => new Response('Cannot POST /call', { status }), () => new Response('{"recordId":"LAB-1"}')),
+      () => resolveRecord('vc:northfield.example/LAB-1'),
+    );
+    assert.deepEqual(old.result.record, { recordId: 'LAB-1' }, `unmarked ${status}`);
+    assert.deepEqual(old.calls.map((c) => c.url).slice(1), ['https://api.northfield.example/v1/call', 'https://api.northfield.example/v1/records/LAB-1']);
+    assert.equal(old.calls[2].init.method, undefined, 'the fallback is the plain GET it always was');
+  }
 
   forgetRegistries();
   for (const res of [
     () => new Response('{}', { status: 404, headers: marked }),
+    () => new Response('{}', { status: 405, headers: marked }),
+    () => new Response('{}', { status: 501, headers: marked }),
+    () => new Response('{}', { status: 403 }),
+    () => new Response('{}', { status: 400 }),
     () => new Response('{}', { status: 429, headers: marked }),
     () => new Response('{}', { status: 413, headers: marked }),
     () => new Response('bad gateway', { status: 502 }),

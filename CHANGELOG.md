@@ -9,15 +9,16 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   `verifyAgainstRegistry` (`/verify/<id>`, `/lineage/ancestors/<commitment>`) and
   `resolveRecord` (`/records/<id>`) now send the lookup in the body of `POST <registry>/call`,
   as the VeilCore site does, with the site's rules: the old address is used only when `/call`
-  answers 404 without the `X-VeilCore-Via-Body` header (a registry with no `/call`), and that
-  registry is then asked by address for ten minutes; a 429, 413, 502, any other answer or a
+  answers 404, 405 or 501 without the `X-VeilCore-Via-Body` header (a registry with no `/call`;
+  the site checks 404 alone because it only asks VeilCore's registry, which marks every answer),
+  and that registry is then asked by address for ten minutes; a 429, 413, 502, any other answer or a
   network error is returned as it is and never re-sent by address. Only lookups on the
   registry's own `/call` list are sent there, and an identifier it would refuse (a `/` or `\`
   in it, `.` or `..`) is looked up by address as before. The functions, their arguments and
   their results are unchanged; `fetch` only, in Node and browsers; no new dependency. A
   registry without `/call` sees one extra request. One that answers `POST /call` with
-  something other than a plain 404 (a 405, or in a browser a 404 without CORS headers) now
-  gets a failed lookup where it got an answer. No record, commitment or vector changes.
+  something else (a 403, or in a browser a 404 without CORS headers) now gets a failed lookup
+  where it got an answer. No record, commitment or vector changes.
 - **SPEC 11.13, a draft: named sign-offs.** How an organisation records which of its people
   made, reviewed, approved, sent back, read, corrected or removed a record, so its records can be
   used under good-practice documentation rules (EU GACP Rev. 1, EU GMP Annex 11, 21 CFR Part 11
