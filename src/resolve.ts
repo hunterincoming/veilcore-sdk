@@ -14,6 +14,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { readJsonBounded } from './http.js';
+import { registryGet } from './registry-call.js';
 
 /** The well-known path a registrar publishes, per RFC 8615. */
 export const WELL_KNOWN = '/.well-known/veilcore-registry';
@@ -138,6 +139,10 @@ export const resolveRegistry = async (authority: string): Promise<RegistryDescri
  *
  * Two requests: one to find the registry, one to ask it. Neither touches infrastructure
  * operated by the authors of this format.
+ *
+ * The local identifier is sent in the body of POST /call where the registry has it, and in
+ * the address only where it has not (registry-call.ts). A registry without /call costs one
+ * more request, the 404 that says so.
  */
 export const resolveRecord = async (
   qualifiedId: string,
@@ -149,7 +154,7 @@ export const resolveRecord = async (
   if (!registry) return { error: `no registry published at ${parsed.authority}` };
 
   try {
-    const res = await fetch(`${registry.api.replace(/\/$/, '')}/records/${encodeURIComponent(parsed.local)}`, { redirect: 'error' });
+    const res = await registryGet(registry.api.replace(/\/$/, ''), `/records/${encodeURIComponent(parsed.local)}`, { redirect: 'error' });
     if (!res.ok) return { error: `registry at ${parsed.authority} has no record ${parsed.local}` };
     const record = await readJsonBounded(res);
     if (record === undefined) return { error: `registry at ${parsed.authority} answered with something that is not a record` };
