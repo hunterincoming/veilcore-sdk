@@ -33,7 +33,7 @@ node ../veilcore-sdk/conformance/run-cli.mjs "$PWD/target/release/conform" --wit
 ```
 
 A crate that does not answer the `keyFromSecret`, `recordFingerprint` and `keyMatch` ops
-(SPEC 3.6.1, added October 2026) passes 101 of the 121 vectors; one that does not answer
+(SPEC 3.6.1, added October 2026) passes 101 of the 129 vectors; one that does not answer
 `dnaPair` either (SPEC 3.7) passes 100, the record-format ones.
 
 ## Provenance
