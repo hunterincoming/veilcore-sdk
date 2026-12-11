@@ -2,7 +2,7 @@
 
 **A specification for evidence of prior possession of plant and animal genetic material**
 
-Version 0.1 - August 2026, revised 3 November 2026 (section 3.6.1: a record that names its own key; sections 11.8, 11.9 and 11.11, final: animal, strain and document records; section 11.10, a draft: deal records; section 11.12, a draft: laboratory results version 2; section 9.2.1, 23 November 2026: the contracts that publish VeilCore's batch roots; section 9.4, 24 November 2026: checking against several contracts; section 11.13, a draft, 3 December 2026: named sign-offs; the record format version is unchanged)
+Version 0.1 - August 2026, revised 3 November 2026 (section 3.6.1: a record that names its own key; sections 11.8, 11.9 and 11.11, final: animal, strain and document records; section 11.10, a draft: deal records; section 11.12, a draft: laboratory results version 2; section 9.2.1, 23 November 2026: the contracts that publish VeilCore's batch roots; section 9.4, 24 November 2026: checking against several contracts; section 11.13, a draft, 3 December 2026: named sign-offs; editorial, 10 December 2026: US spelling in section 9.4; the record format version is unchanged)
 
 ---
 
@@ -599,10 +599,10 @@ A ledger can hold more than one VeilCore contract at a time: a later version is 
 1. **Pinned contracts only.** A record shall be checked only against the contract its `anchor.contractAddress` or `ledgerIdentity.contractAddress` names, and only if that address is on the pinned list for that network. A contract found any other way, such as from a registry or a `predecessor` field, shall be refused. If the record names an address, the anchoring transaction shall call that contract, or the record is refused. If it names none, rule 5 applies.
 2. **Identified by its pinned address alone.** A contract's version is the one its pinned entry gives. A version or predecessor field in the contract's own state (such as `contractVersion` or `predecessor`), in a record or in a registry answer shall not be used to identify a contract, choose its decoder or link it to another contract. A contract that is not pinned is refused whatever version it states, and a pinned contract is read by its entry whatever version it states.
 3. **Decode by the contract called.** A transaction shall be decoded with the decoder for the pinned contract it calls and for the ledger era of its bytes. A transaction that calls more than one pinned contract shall be refused.
-4. **Never join identities across versions.** The same commitment in two contracts is two records with two dates. Neither shall inherit the other's date, parents, licences or obligations. Every date shall be shown with the name of the contract that gave it.
+4. **Never join identities across versions.** The same commitment in two contracts is two records with two dates. Neither shall inherit the other's date, parents, licenses or obligations. Every date shall be shown with the name of the contract that gave it.
 5. **No default contract.** A check given no address shall try every pinned contract on its network, or, if it names a version, every pinned contract of that version on its network. Off mainnet, a check shall name its contract version explicitly; a check whose version was defaulted shall fail.
 
-**Why the same commitment can appear twice.** The commitment depends on the record, not on the contract (section 4), so the same record gives the same commitment on any contract that accepts it. Joining two contracts' entries for it would let a later contract borrow an earlier date, or let a record on one contract take the parents, licences or obligations kept on another. Kept apart, each date stands on its own contract, and a reader can see which one gave it.
+**Why the same commitment can appear twice.** The commitment depends on the record, not on the contract (section 4), so the same record gives the same commitment on any contract that accepts it. Joining two contracts' entries for it would let a later contract borrow an earlier date, or let a record on one contract take the parents, licenses or obligations kept on another. Kept apart, each date stands on its own contract, and a reader can see which one gave it.
 
 ---
 
