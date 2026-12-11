@@ -195,6 +195,11 @@ const bundledPy = () => {
 };
 const V1_MAIN = 'a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347';
 const V1_CLAIMS = 'ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b0707df5adefd070d';
+// Version 2 on mainnet (25 November 2026): deployed for testing by VeilCore, not yet independently
+// reviewed. Copied from deployments/mainnet.json in the VeilCore repository.
+const V2_MAIN = '2f3392b65bec383d7b33e9883233e8f7e9c9fd696ba4e135e9cb86cf5abf7406';
+const V2_CLAIMS = 'f5bc670dcd8a759a4c0476bc1b7e4183a3f7e3727ee3af7fb54e955fa607f1dc';
+const V2_STATUS = /deployed on mainnet for testing by VeilCore\. It is not yet independently reviewed and not for your records\./;
 
 test("verify.py's mainnet main contracts are SPEC 9.2.1's rows, and its list is well formed", () => {
   const pinned = pinnedInVerifyPy(bundledPy());
@@ -252,7 +257,40 @@ test('verify.py: on mainnet, the pinned version 1 contract is named with the who
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, new RegExp(`called VeilCore contract version 1 \\(${V1_MAIN}\\) and no other VeilCore contract`));
   assert.match(r.stdout, new RegExp(`${V1_CLAIMS} \\(version 1, claims\\)`));
-  assert.doesNotMatch(r.stdout, /version 2/);
+  // Version 2 is on the list, so it is named as a contract the transaction must not also have
+  // called, but a version 1 anchor carries no version 2 status line.
+  assert.match(r.stdout, new RegExp(`${V2_MAIN} \\(version 2\\)`));
+  assert.doesNotMatch(r.stdout, /called VeilCore contract version 2/);
+  assert.doesNotMatch(r.stdout, /for testing by VeilCore/);
+});
+
+test('verify.py carries both mainnet version 2 contracts, and an anchor on version 2 always says it is not yet reviewed', async () => {
+  const pinned = pinnedInVerifyPy(bundledPy());
+  assert.deepEqual(
+    pinned.mainnet.filter((c) => c.version === 2),
+    [
+      { address: V2_MAIN, kind: 'main', version: 2 },
+      { address: V2_CLAIMS, kind: 'claims', version: 2 },
+    ],
+  );
+  // Preprod's list is its own: version 2 is not pinned there.
+  assert.ok(pinned.preprod.every((c) => c.version === 1));
+  // Named: the transaction must have called version 2, and the status is printed with it.
+  const r = await anchoredOn({ network: 'mainnet', contractAddress: V2_MAIN });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, new RegExp(`called VeilCore contract version 2 \\(${V2_MAIN}\\) and no other VeilCore contract`));
+  assert.match(r.stdout, V2_STATUS);
+  // No contract named: version 2 is a candidate, and the status says so.
+  const none = await anchoredOn({ network: 'mainnet' });
+  assert.equal(none.status, 0, none.stdout);
+  assert.match(none.stdout, /If it called version 2: VeilCore contract version 2 is deployed on mainnet for testing by VeilCore/);
+  // Version 2's claims contract publishes no batch root, so an anchor naming it dates nothing.
+  const claims = await anchoredOn({ network: 'mainnet', contractAddress: V2_CLAIMS });
+  assert.equal(claims.status, 1, claims.stdout);
+  assert.match(claims.stdout, /\[FAIL\] transaction abab.*dates nothing/);
+  // On preprod, version 2's mainnet address is not pinned.
+  const pre = await anchoredOn({ network: 'preprod', contractAddress: V2_MAIN });
+  assert.equal(pre.status, 1, pre.stdout);
 });
 
 test('verify.py: a contract not on the list, the claims contract, or an address not in lowercase hex dates nothing', async () => {
@@ -278,23 +316,23 @@ test('verify.py: no contract named, every pinned main contract is a candidate; a
   assert.match(local.stdout, /confirm transaction abab\S* on midnight \(undeployed\) published the batch root/);
 });
 
-test('verify.py with version 2 pinned (a copy of its list with v2 added): named by its entry, with its status', async () => {
-  const V2 = 'f2'.repeat(32);
+test('verify.py with a later version pinned (a copy of its list with a made-up v3 added): named by its entry, without version 2\'s status', async () => {
+  const V3 = 'f3'.repeat(32);
   const py = bundledPy().replace(
-    `        {"address": "${V1_CLAIMS}", "kind": "claims", "version": 1},\n`,
-    `        {"address": "${V1_CLAIMS}", "kind": "claims", "version": 1},\n        {"address": "${V2}", "kind": "main", "version": 2},\n`,
+    `        {"address": "${V2_CLAIMS}", "kind": "claims", "version": 2},\n`,
+    `        {"address": "${V2_CLAIMS}", "kind": "claims", "version": 2},\n        {"address": "${V3}", "kind": "main", "version": 3},\n`,
   );
   assert.notEqual(py, bundledPy());
-  assert.equal(pinnedInVerifyPy(py).mainnet.length, 3);
-  const r = await anchoredOn({ network: 'mainnet', contractAddress: V2 }, py);
+  assert.equal(pinnedInVerifyPy(py).mainnet.length, 5);
+  const r = await anchoredOn({ network: 'mainnet', contractAddress: V3 }, py);
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, new RegExp(`called VeilCore contract version 2 \\(${V2}\\) and no other VeilCore contract`));
-  assert.match(r.stdout, /deployed on mainnet for testing by VeilCore\. It is not yet independently reviewed and not for your records\./);
-  // Version 1 is unchanged, with version 2 on the list it must not also have called.
+  assert.match(r.stdout, new RegExp(`called VeilCore contract version 3 \\(${V3}\\) and no other VeilCore contract`));
+  assert.doesNotMatch(r.stdout, /for testing by VeilCore/);
+  // Versions 1 and 2 are unchanged, with version 3 on the list they must not also have called.
   const v1 = await anchoredOn({ network: 'mainnet', contractAddress: V1_MAIN }, py);
   assert.equal(v1.status, 0, v1.stdout);
-  assert.match(v1.stdout, new RegExp(`${V2} \\(version 2\\)`));
-  assert.doesNotMatch(v1.stdout, /for testing by VeilCore/);
-  // No contract named: version 2 is a candidate, and said to be one.
-  assert.match((await anchoredOn({ network: 'mainnet' }, py)).stdout, /If it called version 2: VeilCore contract version 2 is deployed/);
+  assert.match(v1.stdout, new RegExp(`${V3} \\(version 3\\)`));
+  const v2 = await anchoredOn({ network: 'mainnet', contractAddress: V2_MAIN }, py);
+  assert.equal(v2.status, 0, v2.stdout);
+  assert.match(v2.stdout, V2_STATUS);
 });

@@ -2,8 +2,19 @@
 
 Versions before 0.16.0 are described in their commit messages and on npm.
 
-## Unreleased
+## 0.19.1
 
+- **Contract version 2 is on the pinned lists (SPEC 9.2.1, and `verify.py`).** VeilCore's
+  version 2 contracts went on Midnight mainnet on 25 November 2026, deployed for testing by
+  VeilCore and not yet independently reviewed; not for your records. SPEC 9.2.1 gains a row for
+  v2's main contract (`2f3392b6…7406`), with that status and where its batch root sits (the same
+  place as v1's), and `verify.py`'s mainnet list gains v2 main and v2 claims (`f5bc670d…f1dc`),
+  copied from `deployments/mainnet.json` in the VeilCore repository. An evidence package whose
+  anchor names v2 now asks you to confirm the transaction called v2, instead of failing, and
+  always prints the line that v2 is not yet independently reviewed and not for your records. A
+  v1 anchor reads as before, with v2 listed among the contracts it must not also have called.
+  Preprod's list is unchanged. A record, commitment or vector does not change. Version 1 stays
+  the contract VeilCore's public site uses.
 - **package.json:** `engines` says Node 20 or later, as the README does, so npm warns on an
   older Node. Keywords add `midnight`, `animal-genetics` and `microbial`: the chain VeilCore
   dates on, and the animal (SPEC 11.8) and strain and line (SPEC 11.9) profiles. No code changes.

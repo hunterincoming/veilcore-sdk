@@ -2,7 +2,7 @@
 
 **A specification for evidence of prior possession of plant and animal genetic material**
 
-Version 0.1 - August 2026, revised 3 November 2026 (section 3.6.1: a record that names its own key; sections 11.8, 11.9 and 11.11, final: animal, strain and document records; section 11.10, a draft: deal records; section 11.12, a draft: laboratory results version 2; section 9.2.1, 23 November 2026: the contracts that publish VeilCore's batch roots; section 9.4, 24 November 2026: checking against several contracts; section 11.13, a draft, 3 December 2026: named sign-offs; editorial, 10 December 2026: US spelling in section 9.4; the record format version is unchanged)
+Version 0.1 - August 2026, revised 3 November 2026 (section 3.6.1: a record that names its own key; sections 11.8, 11.9 and 11.11, final: animal, strain and document records; section 11.10, a draft: deal records; section 11.12, a draft: laboratory results version 2; section 9.2.1, 23 November 2026: the contracts that publish VeilCore's batch roots; section 9.4, 24 November 2026: checking against several contracts; section 11.13, a draft, 3 December 2026: named sign-offs; editorial, 10 December 2026: US spelling in section 9.4; section 9.2.1, 11 December 2026: contract version 2, deployed on mainnet for testing by VeilCore; the record format version is unchanged)
 
 ---
 
@@ -569,6 +569,9 @@ VeilCore's registry publishes its batch roots on Midnight by an `anchorBatch` ca
 | Version | Network | Contract address | Where the batch root is, in the contract's state after the call |
 |---|---|---|---|
 | v1 | Midnight mainnet (deployed 8 October 2026) | `a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347` | `lastBatchRoot`: element 0 of element 1 of the ledger array, a cell holding one `Bytes<32>`, stored with trailing zero bytes dropped (pad back to 32). The state is in ledger 8's format before Midnight's Ledger 9 fork (6 November 2026) and in ledger 9's after |
+| v2 | Midnight mainnet (deployed 25 November 2026 for testing by VeilCore; not yet independently reviewed; not for your records) | `2f3392b65bec383d7b33e9883233e8f7e9c9fd696ba4e135e9cb86cf5abf7406` | `lastBatchRoot`: element 0 of element 1 of the ledger array, a cell holding one `Bytes<32>`, stored with trailing zero bytes dropped (pad back to 32), as in v1. v2's first ledger group holds 14 fields (v1's holds 12). The state is in ledger 9's format |
+
+**Version 2 is not yet independently reviewed.** It is listed so that a checker can read a batch root VeilCore publishes on it while testing it, and does not report one as failed. Its listing is not a review: until an independent review of version 2 closes in writing, a date from it is shown with its contract's name and this status, and is not for your records. Version 1 stays the contract VeilCore's public site uses. Version 2's claims contract (`f5bc670dcd8a759a4c0476bc1b7e4183a3f7e3727ee3af7fb54e955fa607f1dc`) publishes no batch root, so it has no row here; it is on the pinned list of section 9.4.
 
 **How a successor is added.** A later contract is a new row with its own version, address and place of the batch root. Rows are never changed or removed, so a root published on an earlier contract stays checkable after a later one takes over. A checker holding only the earlier rows reports a root on a later contract as not confirmed until it adds the new row and that version's reading. Nothing else in this specification changes: the anchor is not covered by the commitment (section 3.2), so records and inclusion proofs are the same whichever contract published their root.
 

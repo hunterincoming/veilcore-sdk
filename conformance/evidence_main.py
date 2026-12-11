@@ -23,10 +23,14 @@
 # copy of VeilCore's contract at another address. Rows are only ever added. This package's tests
 # check the mainnet main contracts against SPEC 9.2.1; the VeilCore repository's tests check the
 # whole list against its deployments files.
+# Version 2 (mainnet, 25 November 2026) is deployed for testing by VeilCore and not yet
+# independently reviewed: an anchor on it is always reported with that status.
 _PINNED_CONTRACTS = {
     "mainnet": [
         {"address": "a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347", "kind": "main", "version": 1},
         {"address": "ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b0707df5adefd070d", "kind": "claims", "version": 1},
+        {"address": "2f3392b65bec383d7b33e9883233e8f7e9c9fd696ba4e135e9cb86cf5abf7406", "kind": "main", "version": 2},
+        {"address": "f5bc670dcd8a759a4c0476bc1b7e4183a3f7e3727ee3af7fb54e955fa607f1dc", "kind": "claims", "version": 2},
     ],
     "preprod": [
         {"address": "72fe33436d424fcf247919c8e2f0de224175cc55061739be0ebffb2d650f2f73", "kind": "main", "version": 1},
