@@ -7,9 +7,9 @@ Versions before 0.16.0 are described in their commit messages and on npm.
 - **package.json:** `engines` says Node 20 or later, as the README does, so npm warns on an
   older Node. Keywords add `midnight`, `animal-genetics` and `microbial`: the chain VeilCore
   dates on, and the animal (SPEC 11.8) and strain and line (SPEC 11.9) profiles. No code changes.
-- **README: one count for the vectors.** It still said 181 (121 for the record format). In
-  0.19.0 there are 746: 129 for the record format (100, the report pairing and 28 for records
-  that name their own key), 137 for the profiles, 184 for laboratory results, 50 for several
+- **README: one count for the vectors.** It still said 181 (121 in the main set). In
+  0.19.0 there are 746: 129 in the main set (100 for the record format, one for the report
+  pairing and 28 for records that name their own key), 137 for the profiles, 184 for laboratory results, 50 for several
   contracts, 19 for settlement on chain and 227 for named sign-offs; and what each
   implementation runs (TypeScript 519, Python 450, Rust 388 over the runner and the 50 contract
   vectors in its own tests). Counted on 10 December 2026 from the 0.19.0 package on npm.

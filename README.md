@@ -60,8 +60,8 @@ isn't anchored, so the output says its date rests on the holder: dating is the s
 in the diagram, and a record that names an RFC 3161 timestamp has it checked offline too.
 
 - **746 conformance vectors** in 0.19.0, including inputs an implementation must refuse: 129
-  for the record format (100, the report pairing of SPEC 3.7 and 28 for records that name their
-  own key, SPEC 3.6.1); 137 for the profiles (30 animal, 30 strain and line, 36 document, and 41
+  in the main set (100 for the record format, one for the report pairing of SPEC 3.7 and 28 for
+  records that name their own key, SPEC 3.6.1); 137 for the profiles (30 animal, 30 strain and line, 36 document, and 41
   for record ids and white space); 184 for laboratory results (SPEC 11.12, draft); 50 for
   several contracts (SPEC 9.4) and 19 for settlement on chain (SPEC 11.10, draft); and 227 for
   named sign-offs (SPEC 11.13, draft).
