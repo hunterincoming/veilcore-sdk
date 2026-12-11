@@ -59,8 +59,14 @@
     "merkle",
     "attestation",
     "standards",
-    "tamper-evident"
+    "tamper-evident",
+    "midnight",
+    "animal-genetics",
+    "microbial"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "bin": {
     "veilcore": "bin/veilcore.mjs"
   }

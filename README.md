@@ -59,14 +59,19 @@ Exit status is 0 when it holds and 1 when it doesn't, so it drops into a script.
 isn't anchored, so the output says its date rests on the holder: dating is the separate step
 in the diagram, and a record that names an RFC 3161 timestamp has it checked offline too.
 
-- **181 conformance vectors**, including inputs an implementation must refuse: 121 for the
-  record format, the report pairing (SPEC 3.7) and records that name their own key
-  (SPEC 3.6.1), 30 for the animal profile (SPEC 11.8) and 30 for the strain and line
-  profile (SPEC 11.9).
-- **Three implementations pass them:** TypeScript (this package), Python (`conformance/impl.py`),
-  Rust ([veilcore-rs](https://github.com/hunterincoming/veilcore-rs), which computes the animal
-  and strain records' fingerprints and leaves the two profiles' 50 refusals to this package). We wrote all
-  three; one written by someone else is the test the format still needs.
+- **746 conformance vectors** in 0.19.0, including inputs an implementation must refuse: 129
+  for the record format (100, the report pairing of SPEC 3.7 and 28 for records that name their
+  own key, SPEC 3.6.1); 137 for the profiles (30 animal, 30 strain and line, 36 document, and 41
+  for record ids and white space); 184 for laboratory results (SPEC 11.12, draft); 50 for
+  several contracts (SPEC 9.4) and 19 for settlement on chain (SPEC 11.10, draft); and 227 for
+  named sign-offs (SPEC 11.13, draft).
+- **Three implementations pass them:** TypeScript (this package: all 519 that
+  `npm run conformance` runs; nothing here offers sign-offs yet, and the VeilCore web
+  application runs those 227), Python (`conformance/impl.py`: the 450 the standard-input runner
+  sends), Rust ([veilcore-rs](https://github.com/hunterincoming/veilcore-rs): 388 of those, and
+  the 50 contract vectors in its own tests; it computes the animal and strain records'
+  fingerprints and leaves those two profiles' own checks to this package). We wrote all three;
+  one written by someone else is the test the format still needs.
 - **Not tied to a chain.** Dating is a separate step. VeilCore anchors on Midnight mainnet;
   an RFC 3161 timestamp is checked offline here.
 - **Field sets** (SPEC 4.5) let a holder later prove one fact about a sealed value, such as
@@ -183,9 +188,9 @@ A commitment is plain SHA-256 over a canonical serialisation, so any implementat
 any language reproduces it. Anchoring to a chain is a separate step, and only that step
 is chain-specific.
 
-Three implementations in different languages pass the same 121 conformance vectors (100
-for the record format, one for the report pairing of SPEC 3.7, `dnaPairBinding`, and 20
-for records that name their own key, SPEC 3.6.1): this
+Three implementations in different languages pass the same 129 record-format conformance
+vectors (100 for the record format, one for the report pairing of SPEC 3.7, `dnaPairBinding`,
+and 28 for records that name their own key, SPEC 3.6.1): this
 package (TypeScript), a Python implementation in `conformance/impl.py`, and a Rust
 implementation at https://github.com/hunterincoming/veilcore-rs. All three have the same
 author. An implementation by an unrelated party is the test this format still needs.
@@ -203,12 +208,19 @@ here, `strain_record_fingerprint` in Python, `--without-strain-profile` for Rust
 Thirty-six more for the document profile (SPEC 11.11, final: a permit, a COA, a contract,
 sealed by each file's SHA-256, and a certificate's numbers as a field set): `computeDocumentRecordFingerprint` and `documentProblems`
 here, `document_record_fingerprint` in Python, `--without-document-profile` for others.
-A hundred and fifty-eight more for laboratory results version 2 (SPEC 11.12, draft: a result bound
+A hundred and eighty-four more for laboratory results version 2 (SPEC 11.12, draft: a result bound
 to the record its sample came from, with the method, the sample ID and the call; a DNA mark sealed;
 the laboratory's salted name binding; a viability test before or after a kill step, tied to its
 strain record by proof code, and an after-sample paired with its before-sample): `labStatementFile`,
 `labBindingProblems`, `dnaMarkSeal`, `labNameBinding` and `labViabilityPairProblems` here, the same
 in Python, `--without-lab-results` for others.
+Forty-one more test record ids and white space in the three profiles
+(`conformance/profile-forms-v1.json`). Fifty more cover choosing among several contracts
+(SPEC 9.4, `conformance/pinned-contracts-v1.json`) and nineteen a payment settled on chain
+(SPEC 11.10, `conformance/onchain-settle-v1.json`); only `conformance/run.mjs` runs those, not
+the standard-input runner. Two hundred and twenty-seven cover named sign-offs (SPEC 11.13,
+draft, `conformance/signoffs-v1.json`); nothing in this package offers sign-offs yet, and the
+VeilCore web application runs them. That is 746 in all.
 
 ```
 npm test
