@@ -23,10 +23,14 @@
 # copy of VeilCore's contract at another address. Rows are only ever added. This package's tests
 # check the mainnet main contracts against SPEC 9.2.1; the VeilCore repository's tests check the
 # whole list against its deployments files.
+# Version 2 (mainnet, 25 November 2026) is deployed for testing by VeilCore and not yet
+# independently reviewed: an anchor on it is always reported with that status.
 _PINNED_CONTRACTS = {
     "mainnet": [
         {"address": "a04de0a2684f3713276325649540c7278ffd07cba8b014e7489844f319a02347", "kind": "main", "version": 1},
         {"address": "ef763eb4ad1846b716dbfa90c00560a9a943ffb4d1fc638b0707df5adefd070d", "kind": "claims", "version": 1},
+        {"address": "2f3392b65bec383d7b33e9883233e8f7e9c9fd696ba4e135e9cb86cf5abf7406", "kind": "main", "version": 2},
+        {"address": "f5bc670dcd8a759a4c0476bc1b7e4183a3f7e3727ee3af7fb54e955fa607f1dc", "kind": "claims", "version": 2},
     ],
     "preprod": [
         {"address": "72fe33436d424fcf247919c8e2f0de224175cc55061739be0ebffb2d650f2f73", "kind": "main", "version": 1},
@@ -39,7 +43,8 @@ _OTS_HEADER = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\
 
 def _ledger_anchor_lines(a, root, pinned=None):
     """What to confirm for a ledger anchor with a transaction, as (status, text) lines: "to do"
-    when it can date the record, "FAIL" when it can't (SPEC 9.4). Only a Midnight network with
+    when it can date the record, "FAIL" when it can't (SPEC 9.4), and "note" for contract version
+    2's status, when the anchor names version 2 or could be on it. Only a Midnight network with
     a pinned list is judged; any other chain or network reads as it always has."""
     pinned = _PINNED_CONTRACTS if pinned is None else pinned
     tx, chain, network = str(a.get("txHash"))[:200], str(a.get("chain"))[:60], str(a.get("network"))[:60]
@@ -51,15 +56,19 @@ def _ledger_anchor_lines(a, root, pinned=None):
     everyone = ", ".join(f"{c['address']} (version {c['version']}{', claims' if c['kind'] == 'claims' else ''})" for c in listed)
     main = [c for c in listed if c["kind"] == "main"]
     named = a.get("contractAddress")
-    v2_words = ("", "VeilCore contract version 2 is deployed on mainnet for testing by VeilCore. It is not yet "
+    v2_words = ("note", "VeilCore contract version 2 is deployed on mainnet for testing by VeilCore. It is not yet "
                 "independently reviewed and not for your records.")
+    # Its key state, as the VeilCore site words it, as of this release. This file reads no chain
+    # state, so it cannot see a later handover (docs/contract-v2.md, condition 3).
+    v2_keys = ("", "Who can change that contract, as of this release: one key, not yet handed to the committee. "
+                   "This file does not read the contract's state, so check it on chain.")
     if named is None:
         # SPEC 9.4 (5): no default contract. Every pinned main contract is a candidate.
         lines = [("to do", f"confirm transaction {tx} on {chain} ({network}) succeeded, called one of VeilCore's main "
                            f"contracts and no other VeilCore contract (VeilCore's contracts there: {everyone}), and "
                            f"{published}; the date is that contract's, and the record names none, so note which")]
         if network == "mainnet" and any(c["version"] == 2 for c in main):
-            lines.append(("", "If it called version 2: " + v2_words[1]))
+            lines += [("note", "If it called version 2: " + v2_words[1]), v2_keys]
         return lines
     if not isinstance(named, str) or not _is_hex32(named):
         # SPEC 9.4: an address in any other form is refused, not normalised.
@@ -73,7 +82,7 @@ def _ledger_anchor_lines(a, root, pinned=None):
                        f"{entry['version']} ({named}) and no other VeilCore contract (VeilCore's contracts there: "
                        f"{everyone}), and {published}")]
     if network == "mainnet" and entry["version"] == 2:
-        lines.append(v2_words)
+        lines += [v2_words, v2_keys]
     return lines
 _MAX_FILE = 64 * 1024 * 1024
 
@@ -147,7 +156,7 @@ def _evidence_main():
     import os
     here = os.path.dirname(os.path.abspath(__file__))
     path = lambda n: os.path.join(here, n)
-    state = {"ok": True}
+    state = {"ok": True, "v2": None}  # v2: "named" or "possible" when an anchor names or could be on version 2
 
     def say(mark, text):
         print(f"  [{mark}] {text}" if mark else f"        {text}")
@@ -305,6 +314,8 @@ def _evidence_main():
                     fail(text)
                 else:
                     say(status, text)
+                if status == "note" and state["v2"] != "named":
+                    state["v2"] = "possible" if a.get("contractAddress") is None else "named"
         elif kind == "ledger":
             say("--", f"ledger anchor on {str(a.get('chain'))[:60]} ({str(a.get('network'))[:60]}) with no transaction: nothing to confirm yet")
         elif kind == "rfc3161" and not a.get("token"):
@@ -347,7 +358,9 @@ def _evidence_main():
 
     print("\nNot established by any of this: that the record is true, that material is the subject")
     print("described, or that anything still exists (SPEC 9.3).")
-    print("\nRESULT: " + ("every offline check passed" if state["ok"] else "SOME CHECKS FAILED"))
+    v2 = {"named": " (contract version 2: for testing, not for your records)",
+          "possible": " (if contract version 2: for testing, not for your records)"}.get(state["v2"], "")
+    print("\nRESULT: " + ("every offline check passed" if state["ok"] else "SOME CHECKS FAILED") + v2)
     sys.exit(0 if state["ok"] else 1)
 
 
