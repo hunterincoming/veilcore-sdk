@@ -13,6 +13,10 @@ Versions before 0.16.0 are described in their commit messages and on npm.
   contracts, 19 for settlement on chain and 227 for named sign-offs; and what each
   implementation runs (TypeScript 519, Python 450, Rust 388 over the runner and the 50 contract
   vectors in its own tests). Counted on 10 December 2026 from the 0.19.0 package on npm.
+- **SPEC (status and section 10), INTEGRATING.md, RELEASING.md: the same count everywhere.** They still said
+  121 record-format vectors and twenty for records that name their own key; there are 129 and
+  28 (2 keys, 6 records, 11 checks and 9 refusals), as the README already says. Counted from
+  `conformance/vectors.json`. No code changes.
 - **SPEC 9.4, editorial:** "licences" spelled "licenses", as everywhere else in the text.
 - **INTEGRATING.md:** the sample's anchor names a placeholder network with a note ("mainnet" for
   dates that count, a test network's name while trying it), not `undeployed`, which means never
